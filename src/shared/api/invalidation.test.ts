@@ -97,6 +97,10 @@ describe("o que cada mudança recarrega", () => {
     }
   });
 
+  it("o dia do salário e o saldo inicial: o perfil e os dashboards (o saldo disponível)", async () => {
+    expect(await staleAfter("finances")).toEqual(["expensesByCategory", "monthlyTotals", "budget", "me"]);
+  });
+
   it("uma reserva da empresa: só as empresas (a lista e o caixa)", async () => {
     expect(await staleAfter("companyReserve")).toEqual(["companies", "company", "companyRegimes", "invoices"]);
   });

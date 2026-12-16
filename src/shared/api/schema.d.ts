@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/users/me/finances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Define o dia do salário e o saldo inicial das finanças pessoais */
+        put: operations["updateMyFinances"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/{id}": {
         parameters: {
             query?: never;
@@ -1419,6 +1436,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FinancesRequest: {
+            /** Format: int32 */
+            salaryDay?: number;
+            /** @description O saldo da conta no começo do dia openingBalanceDate */
+            openingBalance?: number;
+            /** Format: date */
+            openingBalanceDate?: string;
+        };
+        UserResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            email: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int32
+             * @description Dia do mês em que o salário cai (1 a 31); ausente se não informado
+             */
+            salaryDay?: number;
+            /** @description Saldo da conta no começo de openingBalanceDate; ausente se não informado */
+            openingBalance?: number;
+            /** Format: date */
+            openingBalanceDate?: string;
+        };
         TransactionRequest: {
             /** Format: int64 */
             categoryId: number;
@@ -2249,14 +2291,6 @@ export interface components {
         ConfirmEmailRequest: {
             token: string;
         };
-        UserResponse: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            email: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
         UpdateCompanyRequest: {
             name?: string;
             emoji?: string;
@@ -2977,6 +3011,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateMyFinances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;

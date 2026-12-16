@@ -922,3 +922,17 @@ aba Despesas, e não havia onde separar dinheiro para uma compra grande.
 - Valores da empresa com `formatCents`, como no caixa, e não com o `Money` do modo privado das finanças pessoais.
 
 **Consequências.** Nove abas na empresa: a barra rola no celular, e a ativa continua sendo trazida para a vista.
+
+## 41. Salário e saldo em Minha conta
+
+**Contexto.** O saldo disponível do Início (decisão 43) precisa do dia do salário e de um saldo inicial
+(decisão 37 da API).
+
+**Decisão.**
+- **Cartão "Salário e saldo"** em Minha conta, logo depois do perfil: mostra o dia ("Todo dia 5") e o saldo inicial
+  com a data; sem nada, convida a informar.
+- **Formulário**: o dia vem de uma lista de 1 a 31 ("Não informar" é permitido); o saldo usa o `MoneyField` e uma
+  caixa "O saldo está negativo", porque o campo de dinheiro não tem sinal; a data não aceita o futuro.
+- **Mudança `finances`** no `AFFECTS`: o perfil (`me`) e os dashboards.
+
+**Consequências.** Quem não informar nada continua com o Início de antes.

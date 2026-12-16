@@ -12,6 +12,7 @@ import { TextField } from "../../shared/ui/TextField";
 import { PendingLabel } from "../../shared/ui/PendingLabel";
 import { CompanySection } from "../company/CompanySection";
 import { SupportSheet } from "./SupportSheet";
+import { FinancesCard } from "./FinancesCard";
 
 export function AccountPage() {
   const me = useMe();
@@ -40,6 +41,8 @@ export function AccountPage() {
           <div className="h-16 motion-safe:animate-pulse rounded-2xl bg-sunken" />
         )}
       </Card>
+
+      <FinancesCard />
 
       <CompanySection />
 
