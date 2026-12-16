@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { usePrivacy } from "../../shared/privacy/privacyContext";
 import { Money } from "../../shared/ui/Money";
@@ -5,18 +6,21 @@ import { AnimatedMoney } from "../../shared/ui/AnimatedMoney";
 import { EyeIcon, EyeOffIcon } from "../../shared/ui/icons";
 import { formatDate, monthName } from "../../shared/lib/dates";
 import { useBalance } from "./homeApi";
+import { OpeningBalanceSheet } from "./OpeningBalanceSheet";
 
 type Props = { month: string; income: number; expense: number; saving: number };
 
 /**
  * O card do Início. Com o saldo inicial informado (decisão 43), o número grande é o disponível: o saldo atual
  * menos as compras no crédito em aberto e as contas que vencem até o próximo salário; o saldo atual aparece
- * menor, logo abaixo. Sem o saldo inicial, o número grande continua sendo o saldo do mês, com o convite.
+ * menor, logo abaixo, e um toque nele abre o ajuste do saldo (decisão 44). Sem o saldo inicial, o número grande
+ * continua sendo o saldo do mês, com o convite para informar.
  * O resumo do mês (entrou, saiu, guardou) fica nos dois casos.
  */
 export function BalanceCard({ month, income, expense, saving }: Props) {
   const { hidden, toggle } = usePrivacy();
   const balance = useBalance();
+  const [adjusting, setAdjusting] = useState(false);
   const data = balance.data;
   const monthBalance = income - expense - saving;
   const expenseShare = income > 0 ? Math.min((expense / income) * 100, 100) : 0;
@@ -46,9 +50,11 @@ export function BalanceCard({ month, income, expense, saving }: Props) {
             value={data.available!}
             className={`font-display text-4xl font-bold tracking-tight ${data.available! < 0 ? "text-danger-strong" : ""}`}
           />
-          <span className="text-sm text-text-soft">
+          <button type="button" onClick={() => setAdjusting(true)} aria-label="Saldo atual: ajustar o saldo da conta"
+            className="-my-2 flex min-h-11 items-center gap-1 self-start text-sm text-text-soft">
             Saldo atual <Money value={data.current!.total} className="font-bold text-text" />
-          </span>
+            <span className="font-bold text-link">· ajustar</span>
+          </button>
           <dl className="mt-2 flex flex-col gap-1 rounded-2xl bg-sunken px-4 py-3 text-sm">
             <div className="flex items-center justify-between gap-3">
               <dt>
@@ -85,12 +91,7 @@ export function BalanceCard({ month, income, expense, saving }: Props) {
         <Figure label="Guardou" dot="bg-saving" value={saving} />
       </dl>
 
-      {configured ? (
-        <p className="rounded-2xl bg-sunken px-4 py-3 text-sm leading-snug text-text-soft">
-          Em {monthName(month)}, o que entrou menos o que saiu e o que foi guardado dá <Money value={monthBalance} />. As compras no
-          crédito saem do saldo atual quando a fatura é paga.
-        </p>
-      ) : (
+      {!configured && (
         <p className="rounded-2xl bg-sunken px-4 py-3 text-sm leading-snug text-text-soft">
           {income > 0 ? (
             <>Já entraram <Money value={income} /> neste mês. Os limites em porcentagem já consideram esse valor.</>
@@ -98,10 +99,13 @@ export function BalanceCard({ month, income, expense, saving }: Props) {
             <>Sua receita deste mês ainda não entrou. Os limites em porcentagem vão subir quando ela chegar.</>
           )}{" "}
           {data && (
-            <Link to="/account" className="font-bold text-link">Informe seu saldo para ver quanto pode gastar.</Link>
+            <button type="button" onClick={() => setAdjusting(true)} className="inline-flex min-h-11 items-center font-bold text-link">
+              Informe seu saldo para ver quanto pode gastar.
+            </button>
           )}
         </p>
       )}
+      <OpeningBalanceSheet open={adjusting} onClose={() => setAdjusting(false)} />
     </section>
   );
 }

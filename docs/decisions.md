@@ -972,3 +972,21 @@ aba Despesas, e não havia onde separar dinheiro para uma compra grande.
 
 **Consequências.** O Início responde "quanto posso gastar" sem conta de cabeça; o saldo do mês continua acessível no
 mesmo card.
+
+## 44. O saldo é informado no Início; Minha conta fica só com o dia do salário
+
+**Contexto.** Feedback sobre a decisão 41: em Minha conta, o card deve pedir só o dia do salário. O saldo da conta é
+o que aparece no Início, então é lá que ele é informado e corrigido.
+
+**Decisão.**
+- **Minha conta → "Salário"**: só o dia (1 a 31, ou "Não informar").
+- **Início**: tocar em "Saldo atual · ajustar" abre a folha "Saldo da conta" (valor, negativo e o dia em que esse saldo
+  valia, padrão hoje); sem saldo, o convite "Informe seu saldo…" abre a mesma folha, em vez de levar a Minha conta.
+  A folha só monta depois de o perfil chegar, para não nascer zerada.
+- **`useSaveFinances`** (em `home/homeApi`): o `PUT /users/me/finances` troca os três campos de uma vez, então cada
+  lado manda o que muda e repete o que já está no perfil. A API não mudou.
+- **Sai a frase do resumo do mês** quando o disponível aparece ("o que entrou menos o que saiu…"): repetia os números
+  logo acima.
+
+**Consequências.** Cada informação fica onde é usada. O saldo informado continua sendo a base do dia escolhido: para
+corrigir hoje, basta informar o saldo do app do banco com a data de hoje antes dos lançamentos do dia.

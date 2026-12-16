@@ -143,8 +143,8 @@ npm run audit:mobile  # iPhone emulado: alvos, fontes, overflow e gestos (docs/m
   A mudança `withdrawal` recarrega empresas e finanças pessoais.
 - **Despesas fixas e reservas da empresa** (decisão 40): `ExpensesPage` com `fixed` separa avulsas e recorrentes;
   `features/companyReserves` segue o molde das Metas, e o caixa mostra o reservado (mudança `companyReserve`).
-- **Salário, cartões e saldo disponível** (decisões 41 a 43): o `FinancesCard` de Minha conta guarda o dia do
-  salário e o saldo inicial (mudança `finances`); `features/cards` tem a lista, a fila de faturas e o pagamento
+- **Salário, cartões e saldo disponível** (decisões 41 a 44): o `FinancesCard` de Minha conta guarda só o dia do
+  salário, e o saldo é ajustado no `BalanceCard` do Início (`OpeningBalanceSheet`, mudança `finances`); `features/cards` tem a lista, a fila de faturas e o pagamento
   (mudanças `card` e `invoicePayment`); a forma de pagamento só aparece em despesa, e no crédito o valor é o total
   (a API divide em parcelas). O `BalanceCard` do Início mostra o disponível de `/dashboard/balance`.
 - **Caixa da empresa** (`companyOverview/CashCard`, decisão 30): topo da visão geral, sempre "hoje" (chave

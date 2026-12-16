@@ -23,31 +23,27 @@ beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
 });
 
-describe("Salário e saldo", () => {
-  it("sem nada informado, convida a informar", async () => {
+describe("Salário em Minha conta (decisão 44)", () => {
+  it("pede só o dia do salário, sem o saldo", async () => {
     open();
-    expect(await screen.findByRole("button", { name: "Informar salário e saldo" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Informar o dia do salário" }));
+
+    expect(screen.getByLabelText("Dia do salário")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Saldo da conta")).not.toBeInTheDocument();
   });
 
-  it("mostra o dia e o saldo negativo com o sinal", async () => {
-    open({ ...ME, salaryDay: 5, openingBalance: -350.4, openingBalanceDate: "2026-12-01" });
-    expect(await screen.findByText("Todo dia 5")).toBeInTheDocument();
-    expect(screen.getByText(/−\s?R\$\s350,40 em 1 de dez\.? de 2026/)).toBeInTheDocument();
-  });
+  it("salvar o dia mantém o saldo que já estava no perfil", async () => {
+    const me = { ...ME, salaryDay: 5, openingBalance: -350.4, openingBalanceDate: "2026-12-01" };
+    mocks.PUT.mockReturnValue(ok({ ...me, salaryDay: 10 }));
+    open(me);
+    expect(await screen.findByText("todo dia 5")).toBeInTheDocument();
 
-  it("salva o dia, o saldo e a data", async () => {
-    mocks.PUT.mockReturnValue(ok({ ...ME, salaryDay: 5 }));
-    open();
-    await userEvent.click(await screen.findByRole("button", { name: "Informar salário e saldo" }));
-
-    await userEvent.selectOptions(screen.getByLabelText("Dia do salário"), "5");
-    await userEvent.type(screen.getByLabelText("Saldo da conta"), "250000");
-    await userEvent.clear(screen.getByLabelText("Data do saldo"));
-    await userEvent.type(screen.getByLabelText("Data do saldo"), "2026-12-01");
+    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    await userEvent.selectOptions(screen.getByLabelText("Dia do salário"), "10");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(mocks.PUT).toHaveBeenCalledWith("/users/me/finances", {
-      body: { salaryDay: 5, openingBalance: 2500, openingBalanceDate: "2026-12-01" },
+      body: { salaryDay: 10, openingBalance: -350.4, openingBalanceDate: "2026-12-01" },
     });
   });
 });
