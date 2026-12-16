@@ -936,3 +936,39 @@ aba Despesas, e não havia onde separar dinheiro para uma compra grande.
 - **Mudança `finances`** no `AFFECTS`: o perfil (`me`) e os dashboards.
 
 **Consequências.** Quem não informar nada continua com o Início de antes.
+
+## 42. Cartões, faturas e a forma de pagamento
+
+**Contexto.** Decisão 38 da API: cartões de crédito, parcelas como transações e faturas calculadas pela API.
+
+**Decisão.**
+- **Minha conta → Cartões** (`features/cards`): `/cards` lista os cartões com a barra do limite usado e a fatura
+  atual; `/cards/:cardId` mostra o limite, a **fila das faturas** (anteriores, a atual marcada e as próximas, com
+  rolagem lateral e a escolhida trazida para a vista) e a fatura escolhida, com itens, "Parcela k de n", pagamentos
+  com desfazer e o "Pagar fatura" (ou "Adiantar pagamento" na aberta). O mês fica na URL (`?month=`), e o calendário
+  leva direto à fatura.
+- **Forma de pagamento no formulário de transação**, só em "Saiu": "Conta ou Pix", "Débito" ou "Crédito". No crédito,
+  o cartão (chips) e as parcelas (1 a 24, com "10x de R$ 100,00"); o valor digitado é o total. Sem cartão, um link
+  para cadastrar. A otimista mostra a primeira parcela, com a mesma divisão de centavos da API (`firstInstallment`).
+- **No extrato**, a linha diz "Débito" ou "Crédito •••• 1234 · Parcela 2 de 10" (`paymentLabel`). Editar uma parcela
+  trava valor e data (o `locked` das retiradas), e apagar avisa que a compra inteira sai.
+- **Mudanças `card` e `invoicePayment`** no `AFFECTS` (cartões, dashboards e calendário); a `transaction` passou a
+  recarregar `cards`.
+- O evento de despesa da empresa no calendário agora leva a Despesas fixas, onde a fixa é paga (decisão 40).
+
+**Consequências.** O formulário de transação ganhou um bloco a mais só em despesas; receitas e aportes não mudam.
+
+## 43. O número grande do Início é o disponível
+
+**Contexto.** Decisão 39 da API: saldo atual − compras no crédito − despesas fixas até o próximo salário.
+
+**Decisão.**
+- **O `BalanceCard` busca `/dashboard/balance`** (chave `["dashboard", "balance"]`, recarregada por tudo que mexe em
+  dashboards). Com saldo inicial: "Disponível para gastar" em destaque, "Saldo atual" menor logo abaixo, e as linhas
+  "Compras no crédito" (leva a Cartões) e "Despesas fixas até o salário (data)" (leva a Contas). O resumo do mês
+  (entrou, saiu, guardou) continua embaixo, e o olho de privacidade cobre tudo.
+- **Sem saldo inicial**, o card fica como antes, com o convite "Informe seu saldo para ver quanto pode gastar".
+- A mudança `bill` passou a recarregar os dashboards: criar ou mudar uma conta muda as fixas.
+
+**Consequências.** O Início responde "quanto posso gastar" sem conta de cabeça; o saldo do mês continua acessível no
+mesmo card.

@@ -44,6 +44,16 @@ export function AccountPage() {
 
       <FinancesCard />
 
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-display text-base font-semibold">Cartões</h2>
+        <p className="text-sm leading-relaxed text-text-soft">
+          Seus cartões de crédito, com a fatura atual, as anteriores e as próximas, as parcelas e o limite usado.
+        </p>
+        <Link to="/cards" className="-my-2 flex min-h-11 items-center self-start text-sm font-bold text-link">
+          Ver meus cartões
+        </Link>
+      </Card>
+
       <CompanySection />
 
       <Card className="flex flex-col gap-3">

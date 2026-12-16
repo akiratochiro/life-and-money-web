@@ -15,7 +15,9 @@ export type Change =
   | "withdrawal"
   | "expectedRevenue"
   | "companyReserve"
-  | "finances";
+  | "finances"
+  | "card"
+  | "invoicePayment";
 
 /**
  * Quais famílias de queries cada mudança deixa desatualizadas. É o contrato que o compilador não
@@ -27,7 +29,7 @@ export type Change =
  * - meta: as metas e as transações, porque apagar uma meta solta o goalId dos aportes dela;
  * - categoria: a lista, os dashboards (que mostram o nome) e as contas (arquivar encerra as dela);
  * - orçamento: só o dashboard de orçamento;
- * - conta (criar, editar, excluir): só as contas;
+ * - conta (criar, editar, excluir): as contas e, desde a decisão 43, os dashboards (as fixas do saldo disponível);
  * - pagamento de conta: cria ou apaga uma transação, então as contas, o extrato e os dashboards.
  *   As metas ficam de fora porque contas não aceitam categoria de poupança.
  * - empresa (dados, enquadramento, sócios, arquivar): só as empresas. Nada das finanças pessoais
@@ -47,13 +49,17 @@ export type Change =
  *   do Fator R mora só na visão da empresa.
  * - reserva da empresa (decisão 40): só as empresas (a lista e o disponível do caixa). Não tem vencimento.
  * - dia do salário e saldo inicial (decisão 41): o perfil e os dashboards (o saldo disponível do Início).
+ * - cartão (decisão 42; criar, editar, arquivar): os cartões, os dashboards (o crédito do saldo disponível) e o
+ *   calendário (mudar o fechamento ou o vencimento move as faturas).
+ * - pagamento de fatura: os cartões, os dashboards (sai do saldo atual) e o calendário (a fatura fica paga).
+ * - transação, desde a decisão 42: também os cartões, porque a compra no crédito muda faturas e limite.
  */
 export const AFFECTS: Record<Change, readonly string[]> = {
-  transaction: ["transactions", "dashboard", "goals", "bills", "calendar"],
+  transaction: ["transactions", "dashboard", "goals", "bills", "calendar", "cards"],
   goal: ["goals", "transactions"],
   category: ["categories", "dashboard", "bills", "calendar"],
   budget: ["dashboard"],
-  bill: ["bills", "calendar"],
+  bill: ["bills", "calendar", "dashboard"],
   billPayment: ["bills", "transactions", "dashboard", "calendar"],
   company: ["companies", "calendar"],
   invoice: ["companies", "attachments", "calendar"],
@@ -63,6 +69,8 @@ export const AFFECTS: Record<Change, readonly string[]> = {
   expectedRevenue: ["companies"],
   companyReserve: ["companies"],
   finances: ["me", "dashboard"],
+  card: ["cards", "dashboard", "calendar"],
+  invoicePayment: ["cards", "dashboard", "calendar"],
 };
 
 export function invalidate(queryClient: QueryClient, change: Change): Promise<void> {

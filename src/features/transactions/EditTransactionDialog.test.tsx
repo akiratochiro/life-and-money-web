@@ -27,7 +27,7 @@ const CATEGORY = { id: 30, name: "Pró-labore", type: "INCOME" as const, archive
 /** O pró-labore de 10/2026 lançado nas finanças (Fase 6): líquido de 2.670,00 em 30/10. */
 const LAUNCHED: Transaction = {
   id: 900, categoryId: 30, amount: 2670, transactionDate: "2026-10-30", description: "Pró-labore 10/2026 · Ana Design",
-  createdAt: "", updatedAt: "",
+  createdAt: "", updatedAt: "", paymentMethod: "ACCOUNT",
   origin: { kind: "WITHDRAWAL", label: "Pró-labore 10/2026 · Ana Design", companyId: 7, withdrawalId: 50, editable: true },
 };
 

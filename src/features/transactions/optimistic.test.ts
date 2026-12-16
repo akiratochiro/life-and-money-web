@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applyToGoal, insertTransaction, monthOf, provisionalTransaction, removeTransaction } from "./optimistic";
+import { applyToGoal, firstInstallment, insertTransaction, monthOf, provisionalTransaction, removeTransaction } from "./optimistic";
 import type { Transaction } from "./transactionsApi";
 import type { Goal } from "../goals/goalsApi";
 
 function tx(id: number, transactionDate: string): Transaction {
-  return { id, categoryId: 1, amount: 10, transactionDate, createdAt: "", updatedAt: "" };
+  return { id, categoryId: 1, amount: 10, transactionDate, createdAt: "", updatedAt: "", paymentMethod: "ACCOUNT" };
 }
 
 const goal: Goal = {
@@ -51,8 +51,17 @@ describe("provisionalTransaction", () => {
     expect(result).toEqual({
       id: -4, categoryId: 3, goalId: undefined, amount: 120.5, transactionDate: "2026-10-31",
       description: "Mercado", createdAt: "2026-10-31T15:00:00.000Z", updatedAt: "2026-10-31T15:00:00.000Z",
+      paymentMethod: "ACCOUNT", cardId: undefined, installmentNumber: undefined, installmentCount: undefined,
     });
     expect(monthOf(result.transactionDate)).toBe("2026-10");
+  });
+
+  it("no crédito parcelado, mostra a primeira parcela com o resto dos centavos, como a API", () => {
+    const result = provisionalTransaction(
+      { categoryId: 3, amount: 100, transactionDate: "2026-10-31", paymentMethod: "CREDIT", cardId: 9, installments: 3 },
+    );
+    expect(result).toMatchObject({ amount: 33.34, paymentMethod: "CREDIT", cardId: 9, installmentNumber: 1, installmentCount: 3 });
+    expect(firstInstallment(1000, 10)).toBe(100);
   });
 });
 

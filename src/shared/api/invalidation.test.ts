@@ -21,6 +21,8 @@ const QUERIES = {
   calendarEvents: ["calendar", "events", "2026-11", "ALL", null],
   calendarReminders: ["calendar", "reminders", "ALL", null],
   me: ["me"],
+  cards: ["cards"],
+  cardInvoice: ["cards", 9, "invoices", "2027-01"],
 } as const;
 
 type Query = keyof typeof QUERIES;
@@ -35,10 +37,19 @@ async function staleAfter(change: Change): Promise<Query[]> {
 }
 
 describe("o que cada mudança recarrega", () => {
-  it("uma transação: extrato, dashboards, metas e contas", async () => {
+  it("uma transação: extrato, dashboards, metas, contas e cartões (a compra no crédito muda a fatura)", async () => {
     expect(await staleAfter("transaction")).toEqual([
       "transactions", "expensesByCategory", "monthlyTotals", "budget", "goals", "billOccurrences", "billsUpcoming", "calendarEvents", "calendarReminders",
+      "cards", "cardInvoice",
     ]);
+  });
+
+  it("um cartão e um pagamento de fatura: cartões, dashboards (o saldo disponível) e calendário", async () => {
+    for (const change of ["card", "invoicePayment"] as const) {
+      expect(await staleAfter(change)).toEqual([
+        "expensesByCategory", "monthlyTotals", "budget", "calendarEvents", "calendarReminders", "cards", "cardInvoice",
+      ]);
+    }
   });
 
   it("uma meta: metas e transações (apagar a meta solta os aportes)", async () => {
@@ -56,7 +67,9 @@ describe("o que cada mudança recarrega", () => {
   });
 
   it("uma conta: só as contas", async () => {
-    expect(await staleAfter("bill")).toEqual(["billOccurrences", "billsUpcoming", "calendarEvents", "calendarReminders"]);
+    expect(await staleAfter("bill")).toEqual([
+      "expensesByCategory", "monthlyTotals", "budget", "billOccurrences", "billsUpcoming", "calendarEvents", "calendarReminders",
+    ]);
   });
 
   it("um pagamento de conta: contas, extrato e dashboards, sem as metas", async () => {

@@ -48,7 +48,7 @@ export function FinancesCard() {
               próximo salário.
             </p>
           )}
-          <button type="button" onClick={() => setEditing(true)} className="-my-2 flex min-h-11 items-center self-start text-sm font-bold text-link">
+          <button type="button" onClick={() => setEditing(true)} className="-my-2 flex min-h-11 min-w-11 items-center self-start text-sm font-bold text-link">
             {configured ? "Editar" : "Informar salário e saldo"}
           </button>
         </>

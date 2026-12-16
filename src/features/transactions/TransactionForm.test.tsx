@@ -144,3 +144,56 @@ describe("criar categoria sem sair da transação", () => {
     expect(screen.queryByRole("button", { name: "Nova categoria" })).not.toBeInTheDocument();
   });
 });
+
+describe("forma de pagamento (decisão 42)", () => {
+  const CARD = {
+    id: 9, nickname: "Roxinho", lastDigits: "1234", kind: "PHYSICAL", closingDay: 3, dueDay: 10, limit: 5000, used: 0,
+    available: 5000, archived: false,
+    currentInvoice: { month: "2027-01", closingDate: "2027-01-03", dueDate: "2027-01-10", total: 0, paid: 0, remaining: 0, status: "OPEN" },
+  };
+
+  function serveCards(cards: unknown[]) {
+    mocks.GET.mockImplementation((path: string) =>
+      Promise.resolve(ok(path === "/categories" ? stored : path === "/cards" ? cards : [])),
+    );
+  }
+
+  it("no crédito, escolhe o cartão e as parcelas e manda o total", async () => {
+    serveCards([CARD]);
+    renderForm();
+    await userEvent.type(screen.getByLabelText("Valor"), "100000");
+    await userEvent.click(await screen.findByRole("button", { name: /Mercado/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Crédito" }));
+
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+    await userEvent.click(await screen.findByRole("button", { name: "Roxinho •••• 1234" }));
+    await userEvent.selectOptions(screen.getByLabelText("Parcelas"), "10");
+    expect(screen.getByText(/10x de R\$\s100,00/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      amount: 1000, paymentMethod: "CREDIT", cardId: 9, installments: 10,
+    }));
+  });
+
+  it("sem cartão, o crédito leva ao cadastro", async () => {
+    serveCards([]);
+    renderForm();
+    await userEvent.click(screen.getByRole("button", { name: "Crédito" }));
+    expect(await screen.findByRole("link", { name: "Cadastrar cartão" })).toHaveAttribute("href", "/cards");
+  });
+
+  it("o débito vai como DEBIT, e numa receita não há forma de pagamento", async () => {
+    serveCards([CARD]);
+    renderForm();
+    await userEvent.type(screen.getByLabelText("Valor"), "5000");
+    await userEvent.click(await screen.findByRole("button", { name: /Mercado/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Débito" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "DEBIT", cardId: undefined }));
+
+    await userEvent.click(screen.getByRole("button", { name: /Entrou/ }));
+    expect(screen.queryByRole("group", { name: "Como pagou" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Débito" })).not.toBeInTheDocument();
+  });
+});

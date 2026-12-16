@@ -7,6 +7,8 @@ import { useDeleteWithdrawal } from "../withdrawals/withdrawalsApi";
 import { useInvalidate } from "../../shared/api/invalidation";
 import { toCents } from "../../shared/lib/money";
 import { CloseIcon } from "../../shared/ui/icons";
+import { useCards } from "../cards/cardsApi";
+import { paymentLabel } from "./paymentLabel";
 
 type Props = {
   transaction: Transaction;
@@ -23,6 +25,9 @@ export function EditTransactionDialog({ transaction, category, onClose }: Props)
   const deleteWithdrawal = useDeleteWithdrawal(origin?.companyId ?? 0);
   const invalidate = useInvalidate();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const cards = useCards();
+  // A parcela do crédito: valor, data e parcelas só mudam excluindo a compra e lançando de novo (decisão 42).
+  const installment = transaction.paymentMethod === "CREDIT";
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -60,9 +65,17 @@ export function EditTransactionDialog({ transaction, category, onClose }: Props)
           date: transaction.transactionDate,
           description: transaction.description ?? "",
           goalId: transaction.goalId ?? null,
+          paymentMethod: transaction.paymentMethod,
+          cardId: transaction.cardId ?? null,
+          installments: transaction.installmentCount ?? 1,
         }}
         submitLabel="Salvar alterações"
-        locked={origin && (
+        locked={installment ? (
+          <>
+            {paymentLabel(transaction, cards.data)}. A categoria e a descrição valem para todas as parcelas; para mudar
+            valor, data ou parcelas, apague a compra e lance de novo.
+          </>
+        ) : origin && (
           <>
             Vem de {origin.label}. O valor e a data mudam na retirada
             {origin.editable ? (
@@ -87,7 +100,9 @@ export function EditTransactionDialog({ transaction, category, onClose }: Props)
               <p className="text-sm text-text-soft">
                 {origin?.editable
                   ? `Este lançamento vem de ${origin.label}. Apagar também a retirada na empresa?`
-                  : "Apagar esta transação? Isso não pode ser desfeito."}
+                  : installment && (transaction.installmentCount ?? 1) > 1
+                    ? `Apagar a compra inteira? As ${transaction.installmentCount} parcelas saem das faturas.`
+                    : "Apagar esta transação? Isso não pode ser desfeito."}
               </p>
               {origin?.editable && (
                 <button

@@ -2,6 +2,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useCategories, type CategoryType } from "../categories/categoriesApi";
 import { useGoals } from "../goals/goalsApi";
+import { cardLabel, useCards } from "../cards/cardsApi";
+import { firstInstallment } from "./optimistic";
 import type { TransactionInput } from "./transactionsApi";
 import { ApiError } from "../../shared/api/problem";
 import { AmountInput } from "../../shared/ui/AmountInput";
@@ -21,7 +23,19 @@ export type TransactionFormValues = {
   date: string;
   description: string;
   goalId: number | null;
+  paymentMethod: PaymentMethod;
+  cardId: number | null;
+  installments: number;
 };
+
+type PaymentMethod = NonNullable<TransactionInput["paymentMethod"]>;
+
+/** Decisão 42: Pix, dinheiro e transferência são "Conta"; o débito sai do saldo igual, e o crédito vai para a fatura. */
+const METHODS: { value: PaymentMethod; label: string }[] = [
+  { value: "ACCOUNT", label: "Conta ou Pix" },
+  { value: "DEBIT", label: "Débito" },
+  { value: "CREDIT", label: "Crédito" },
+];
 
 const TYPES: { value: CategoryType; label: string; dot: string }[] = [
   { value: "EXPENSE", label: "Saiu", dot: "bg-expense" },
@@ -60,6 +74,7 @@ type Props = {
 export function TransactionForm({ initial, submitLabel, pending, error, onSubmit, footer, fullScreen = false, locked }: Props) {
   const categories = useCategories(true);
   const goals = useGoals();
+  const cards = useCards();
 
   const [type, setType] = useState<CategoryType>(initial?.type ?? "EXPENSE");
   const [cents, setCents] = useState(initial?.cents ?? 0);
@@ -67,7 +82,12 @@ export function TransactionForm({ initial, submitLabel, pending, error, onSubmit
   const [date, setDate] = useState(initial?.date ?? todayIso());
   const [description, setDescription] = useState(initial?.description ?? "");
   const [goalId, setGoalId] = useState<number | null>(initial?.goalId ?? null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(initial?.paymentMethod ?? "ACCOUNT");
+  const [cardId, setCardId] = useState<number | null>(initial?.cardId ?? null);
+  const [installments, setInstallments] = useState(initial?.installments ?? 1);
   const [creatingCategory, setCreatingCategory] = useState(false);
+  const activeCards = (cards.data ?? []).filter((card) => !card.archived || card.id === initial?.cardId);
+  const credit = type === "EXPENSE" && paymentMethod === "CREDIT";
   // Poupança fica de fora: a categoria dela é quase sempre uma só, e criar meta é outro fluxo.
   const canCreateCategory = type === "EXPENSE" || type === "INCOME";
 
@@ -84,6 +104,7 @@ export function TransactionForm({ initial, submitLabel, pending, error, onSubmit
     setType(next);
     setCategoryId(null);
     setGoalId(null);
+    if (next !== "EXPENSE") setPaymentMethod("ACCOUNT");
   }
 
   function handleSubmit(event: FormEvent) {
@@ -97,11 +118,14 @@ export function TransactionForm({ initial, submitLabel, pending, error, onSubmit
       transactionDate: date,
       description: description.trim() || undefined,
       goalId: type === "SAVING" ? (goalId ?? undefined) : undefined,
+      paymentMethod: type === "EXPENSE" ? paymentMethod : "ACCOUNT",
+      cardId: credit ? (cardId ?? undefined) : undefined,
+      installments: credit ? installments : undefined,
     });
   }
 
   const errorMessage = errorMessageOf(error);
-  const canSubmit = cents > 0 && categoryId !== null && !pending;
+  const canSubmit = cents > 0 && categoryId !== null && (!credit || cardId !== null) && !pending;
 
   return (
     <>
@@ -196,6 +220,53 @@ export function TransactionForm({ initial, submitLabel, pending, error, onSubmit
             </label>
           </div>
         </fieldset>}
+
+        {!locked && type === "EXPENSE" && (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-3 text-sm font-semibold text-text-muted">Como pagou</legend>
+            <div className="flex flex-wrap gap-2">
+              {METHODS.map((method) => (
+                <button key={method.value} type="button" aria-pressed={paymentMethod === method.value}
+                  onClick={() => setPaymentMethod(method.value)} className={chipClass(paymentMethod === method.value)}>
+                  {method.label}
+                </button>
+              ))}
+            </div>
+            {credit && (activeCards.length === 0 ? (
+              <p className="text-sm text-text-soft">
+                Você ainda não tem cartão cadastrado.{" "}
+                <Link to="/cards" className="font-bold text-link">Cadastrar cartão</Link>
+              </p>
+            ) : (
+              <>
+                <div role="group" aria-label="Cartão" className="flex flex-wrap gap-2">
+                  {activeCards.map((card) => (
+                    <button key={card.id} type="button" aria-pressed={cardId === card.id} onClick={() => setCardId(card.id)}
+                      className={chipClass(cardId === card.id)}>
+                      {cardLabel(card)}
+                    </button>
+                  ))}
+                </div>
+                <label className="flex flex-col gap-2">
+                  <span className="text-sm font-semibold text-text-muted">Parcelas</span>
+                  <select value={installments} onChange={(e) => setInstallments(Number(e.target.value))}
+                    className="h-14 rounded-2xl border border-line bg-sunken px-4 text-base text-text outline-none focus:border-accent">
+                    {Array.from({ length: 24 }, (_, index) => index + 1).map((count) => (
+                      <option key={count} value={count}>{count === 1 ? "À vista" : `${count}x`}</option>
+                    ))}
+                  </select>
+                  {installments > 1 && cents > 0 && (
+                    <span className="text-sm text-text-soft">
+                      {installments}x de {formatCents(Math.floor(cents / installments))}
+                      {cents % installments !== 0 && ` (a 1ª de ${formatCents(Math.round(firstInstallment(cents / 100, installments) * 100))})`}.
+                      Cada parcela entra no orçamento do mês dela.
+                    </span>
+                  )}
+                </label>
+              </>
+            ))}
+          </fieldset>
+        )}
 
         <TextField
           label="Descrição (opcional)"

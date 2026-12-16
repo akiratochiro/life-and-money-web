@@ -21,7 +21,7 @@ const ok = (data: unknown, status = 200) => ({ data, response: new Response(null
 const problem = (status: number, detail: string) => ({ error: { detail }, response: new Response(null, { status }) });
 
 function tx(id: number, transactionDate: string, extra: Partial<Transaction> = {}): Transaction {
-  return { id, categoryId: 1, amount: 100, transactionDate, createdAt: "", updatedAt: "", ...extra };
+  return { id, categoryId: 1, amount: 100, transactionDate, createdAt: "", updatedAt: "", paymentMethod: "ACCOUNT", ...extra };
 }
 
 const GOAL: Goal = {

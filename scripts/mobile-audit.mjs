@@ -122,9 +122,17 @@ await page.waitForFunction(() => location.pathname === "/", { timeout: 20000 });
 for (const [name, path] of [
   ["inicio", "/"], ["extrato", "/transactions"], ["orcamento", "/budget"], ["metas", "/goals"],
   ["contas", "/bills"], ["calendario", "/calendar"], ["analises", "/analytics"], ["categorias", "/categories"], ["conta", "/account"],
+  ["cartoes", "/cards"],
 ]) {
   await page.goto(`${BASE}${path}`, { waitUntil: "load" });
   await audit(name);
+}
+
+// O primeiro cartão, com a fila das faturas e a fatura atual (decisão 42).
+const cardHref = await page.$eval('a[href^="/cards/"]', (a) => a.getAttribute("href")).catch(() => null);
+if (cardHref) {
+  await page.goto(`${BASE}${cardHref}`, { waitUntil: "load" });
+  await audit("cartao");
 }
 
 // A folha de suporte, no fim de Minha conta.
@@ -169,6 +177,10 @@ if (companyHref) {
   await audit("notas");
   await page.goto(`${BASE}${companyHref}/expenses`, { waitUntil: "load" });
   await audit("despesas");
+  await page.goto(`${BASE}${companyHref}/fixed-expenses`, { waitUntil: "load" });
+  await audit("despesas-fixas");
+  await page.goto(`${BASE}${companyHref}/reserves`, { waitUntil: "load" });
+  await audit("reservas");
   await page.goto(`${BASE}${companyHref}/taxes`, { waitUntil: "load" });
   await audit("impostos");
   for (const [label, name] of [["Obrigações", "obrigacoes"], ["Calculadora de pró-labore", "calculadora"]]) {
@@ -248,6 +260,12 @@ report.gestures.newTransaction = await page.evaluate(() => ({
 }));
 log("nova transação:", report.gestures.newTransaction);
 await audit("nova-transacao");
+// O crédito abre o cartão e as parcelas (decisão 42).
+const [creditChip] = await page.$$("xpath/.//button[normalize-space()='Crédito']");
+if (creditChip) {
+  await creditChip.tap();
+  await audit("nova-transacao-credito");
+}
 
 writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2));
 await browser.close();

@@ -137,10 +137,16 @@ npm run audit:mobile  # iPhone emulado: alvos, fontes, overflow e gestos (docs/m
   de 44 px). `features/companyExpenses`: aba Despesas com `expenseMonthQuery` + prefetch, status por
   texto, Impostos (`system`) nunca escolhível, comprovante em dois passos (salvar, depois o arquivo),
   pagamento de fixa corrigido só em valor e data. A mudança é `"companyExpense"` no `AFFECTS`.
-- **Retiradas e a ponte PJ → PF** (decisão 29): lançar é um botão depois de salvar (só o "sou eu");
-  a transação lançada tem `origin` e abre no extrato com valor e data travados (`TransactionForm` com
-  `locked`). Excluir pergunta pela outra ponta; "as duas" é a exclusão da retirada com `deletePersonal`.
+- **Retiradas e a ponte PJ → PF** (decisões 29 e 39): a retirada do "sou eu" já nasce lançada; o botão de
+  lançar fica só para a sem lançamento. A transação lançada tem `origin` e abre no extrato com valor e data
+  travados (`TransactionForm` com `locked`). Excluir a retirada leva o lançamento sempre.
   A mudança `withdrawal` recarrega empresas e finanças pessoais.
+- **Despesas fixas e reservas da empresa** (decisão 40): `ExpensesPage` com `fixed` separa avulsas e recorrentes;
+  `features/companyReserves` segue o molde das Metas, e o caixa mostra o reservado (mudança `companyReserve`).
+- **Salário, cartões e saldo disponível** (decisões 41 a 43): o `FinancesCard` de Minha conta guarda o dia do
+  salário e o saldo inicial (mudança `finances`); `features/cards` tem a lista, a fila de faturas e o pagamento
+  (mudanças `card` e `invoicePayment`); a forma de pagamento só aparece em despesa, e no crédito o valor é o total
+  (a API divide em parcelas). O `BalanceCard` do Início mostra o disponível de `/dashboard/balance`.
 - **Caixa da empresa** (`companyOverview/CashCard`, decisão 30): topo da visão geral, sempre "hoje" (chave
   `["companies", id, "cash"]`, fora do mês dos cards). O front só mostra: saldo, reserva e a frase do
   governo vêm prontos da API. Saldo e reserva abrem com `aria-expanded`; valores com `whitespace-nowrap`.

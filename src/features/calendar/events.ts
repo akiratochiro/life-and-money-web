@@ -10,7 +10,10 @@ export function linkOf(event: CalendarEvent): string {
     case "COMPANY_TAXES":
       return `/companies/${event.link.companyId}/taxes`;
     case "COMPANY_EXPENSES":
-      return `/companies/${event.link.companyId}/expenses`;
+      // O que vence na empresa é a despesa fixa (a avulsa já nasce paga), na aba dela (decisão 40).
+      return `/companies/${event.link.companyId}/fixed-expenses`;
+    case "CARD_INVOICE":
+      return `/cards/${event.link.cardId}?month=${event.link.month}`;
     default:
       return "/bills";
   }

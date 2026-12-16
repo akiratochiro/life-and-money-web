@@ -9,3 +9,11 @@ export function useMe() {
   });
 }
 
+
+/** O saldo disponível de hoje (decisão 43). Debaixo de "dashboard": toda transação, fatura ou conta paga recarrega. */
+export function useBalance() {
+  return useQuery({
+    queryKey: ["dashboard", "balance"],
+    queryFn: () => unwrap(api.GET("/dashboard/balance")),
+  });
+}

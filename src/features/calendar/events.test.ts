@@ -5,7 +5,8 @@ import { event } from "./testEvents";
 describe("linkOf", () => {
   it("leva à tela onde cada coisa é paga", () => {
     expect(linkOf(event())).toBe("/companies/3/taxes");
-    expect(linkOf(event({ link: { kind: "COMPANY_EXPENSES", companyId: 3, month: "2026-11" } }))).toBe("/companies/3/expenses");
+    expect(linkOf(event({ link: { kind: "COMPANY_EXPENSES", companyId: 3, month: "2026-11" } }))).toBe("/companies/3/fixed-expenses");
+    expect(linkOf(event({ link: { kind: "CARD_INVOICE", cardId: 9, month: "2027-01" } }))).toBe("/cards/9?month=2027-01");
     expect(linkOf(event({ link: { kind: "BILLS", companyId: null, month: "2026-11" } }))).toBe("/bills");
   });
 });

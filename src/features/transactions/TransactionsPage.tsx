@@ -7,6 +7,8 @@ import {
 } from "../categories/categoriesApi";
 import { transactionsQuery, useTransactions, type Transaction } from "./transactionsApi";
 import { EditTransactionDialog } from "./EditTransactionDialog";
+import { paymentLabel } from "./paymentLabel";
+import { useCards } from "../cards/cardsApi";
 import { MonthSwitcher } from "../../shared/ui/MonthSwitcher";
 import { Money } from "../../shared/ui/Money";
 import { currentMonth, dayLabel, monthLabel } from "../../shared/lib/dates";
@@ -56,6 +58,7 @@ export function TransactionsPage() {
   const [month, setMonth] = useState(currentMonth());
   const [editing, setEditing] = useState<Transaction | null>(null);
   const transactions = useTransactions(month);
+  const cards = useCards();
   usePrefetchAdjacentMonths(month, transactionsQuery);
   const categories = useCategories(true);
 
@@ -125,6 +128,7 @@ export function TransactionsPage() {
                       {group.items.map((transaction) => {
                         const category = categoryById.get(transaction.categoryId);
                         const style = TYPE_STYLE[category?.type ?? "EXPENSE"];
+                        const payment = paymentLabel(transaction, cards.data);
                         return (
                           <m.button
                             {...listItem}
@@ -147,6 +151,7 @@ export function TransactionsPage() {
                                   {transaction.description}
                                 </span>
                               )}
+                              {payment && <span className="truncate text-xs font-semibold text-text-muted">{payment}</span>}
                             </span>
                             <span className={`shrink-0 font-bold ${style.amount}`}>
                               {style.sign}

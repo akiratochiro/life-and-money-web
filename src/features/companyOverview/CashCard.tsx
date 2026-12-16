@@ -107,7 +107,7 @@ export function CashCard({ companyId }: { companyId: number }) {
         </Expandable>
         {data.reserved > 0 && (
           <div className="flex min-h-11 items-center justify-between gap-3 font-semibold">
-            <Link to="reserves" className="font-semibold text-link">Minhas reservas</Link>
+            <Link to="reserves" className="inline-flex min-h-11 items-center font-semibold text-link">Minhas reservas</Link>
             <span className="shrink-0 whitespace-nowrap tabular-nums">{`−\u00a0${money(data.reserved)}`}</span>
           </div>
         )}

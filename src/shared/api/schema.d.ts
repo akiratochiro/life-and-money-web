@@ -179,6 +179,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{cardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Muda os dados do cartão */
+        put: operations["updateCard"];
+        post?: never;
+        /** Exclui o cartão sem compras nem pagamentos (409 se tiver) */
+        delete: operations["deleteCard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/budgets/{categoryId}": {
         parameters: {
             query?: never;
@@ -643,6 +661,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os cartões, com o limite usado e a fatura atual de cada um */
+        get: operations["listCards"];
+        put?: never;
+        /** Cadastra um cartão de crédito */
+        post: operations["createCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reativa o cartão */
+        post: operations["unarchiveCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/invoices/{month}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Paga a fatura, toda ou em parte; o valor sai do saldo atual */
+        post: operations["payCardInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arquiva o cartão: sem compras novas, com o histórico */
+        post: operations["archiveCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bills": {
         parameters: {
             query?: never;
@@ -1053,6 +1140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O saldo disponível de hoje: saldo atual − compras no crédito em aberto − despesas fixas do ciclo do salário */
+        get: operations["getBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/upcoming": {
         parameters: {
             query?: never;
@@ -1291,6 +1395,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{cardId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As faturas do cartão, da primeira à última parcela, com a atual */
+        get: operations["listCardInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/invoices/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma fatura: itens, parcelas e pagamentos */
+        get: operations["getCardInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar": {
         parameters: {
             query?: never;
@@ -1432,6 +1570,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{cardId}/invoices/{month}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Desfaz um pagamento de fatura */
+        delete: operations["deleteCardInvoicePayment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1473,6 +1628,21 @@ export interface components {
             /** Format: date */
             transactionDate: string;
             description?: string;
+            /**
+             * @description Sem ela, ACCOUNT (Pix, dinheiro ou conta). CREDIT pede o cartão e cria uma transação por parcela
+             * @enum {string}
+             */
+            paymentMethod?: "ACCOUNT" | "DEBIT" | "CREDIT";
+            /**
+             * Format: int64
+             * @description O cartão da compra no crédito
+             */
+            cardId?: number;
+            /**
+             * Format: int32
+             * @description Em quantas vezes, de 1 a 24; sem ele, à vista. O valor é o total da compra
+             */
+            installments?: number;
         };
         TransactionOrigin: {
             /** @enum {string} */
@@ -1503,6 +1673,28 @@ export interface components {
             updatedAt: string;
             /** @description Quando a transação veio de outra feature (uma retirada da empresa) */
             origin?: components["schemas"]["TransactionOrigin"];
+            /** @enum {string} */
+            paymentMethod: "ACCOUNT" | "DEBIT" | "CREDIT";
+            /**
+             * Format: int64
+             * @description Só no crédito
+             */
+            cardId?: number;
+            /**
+             * Format: int64
+             * @description Só no crédito: a compra de que esta é uma parcela
+             */
+            cardPurchaseId?: number;
+            /**
+             * Format: int32
+             * @description Só no crédito: qual parcela, a partir de 1
+             */
+            installmentNumber?: number;
+            /**
+             * Format: int32
+             * @description Só no crédito: de quantas parcelas
+             */
+            installmentCount?: number;
         };
         SavingsGoalRequest: {
             name: string;
@@ -1698,6 +1890,55 @@ export interface components {
              * @example 2026-12
              */
             validTo?: string;
+        };
+        CardRequest: {
+            nickname?: string;
+            lastDigits: string;
+            /** @enum {string} */
+            kind: "PHYSICAL" | "VIRTUAL";
+            /** Format: int32 */
+            closingDay: number;
+            /** Format: int32 */
+            dueDay: number;
+            limit: number;
+        };
+        CardInvoiceSummary: {
+            /**
+             * @description O mês em que a fatura fecha
+             * @example 2026-12
+             */
+            month: string;
+            /** Format: date */
+            closingDate: string;
+            /** Format: date */
+            dueDate: string;
+            /** @description Soma das parcelas da fatura */
+            total: number;
+            paid: number;
+            /** @description total − pago, nunca negativo */
+            remaining: number;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "PAID" | "OVERDUE";
+        };
+        CardResponse: {
+            /** Format: int64 */
+            id: number;
+            nickname?: string;
+            lastDigits: string;
+            /** @enum {string} */
+            kind: "PHYSICAL" | "VIRTUAL";
+            /** Format: int32 */
+            closingDay: number;
+            /** Format: int32 */
+            dueDay: number;
+            limit: number;
+            /** @description Parcelas ainda não pagas, das faturas passadas às futuras */
+            used: number;
+            /** @description limite − usado; negativo quando passou do limite */
+            available: number;
+            archived: boolean;
+            /** @description A fatura em que uma compra de hoje cairia */
+            currentInvoice: components["schemas"]["CardInvoiceSummary"];
         };
         BudgetRequest: {
             /** @enum {string} */
@@ -2178,6 +2419,52 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        CardInvoicePaymentRequest: {
+            /** @description Sem ele, o que falta pagar da fatura */
+            amount?: number;
+            /**
+             * Format: date
+             * @description Sem ela, hoje
+             */
+            paidOn?: string;
+        };
+        CardInvoicePaymentResponse: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            cardId: number;
+            /** @example 2026-12 */
+            invoiceMonth: string;
+            amount: number;
+            /** Format: date */
+            paidOn: string;
+        };
+        CardInvoiceResponse: {
+            /** Format: int64 */
+            cardId: number;
+            summary: components["schemas"]["CardInvoiceSummary"];
+            items: components["schemas"]["InvoiceItem"][];
+            payments: components["schemas"]["CardInvoicePaymentResponse"][];
+        };
+        InvoiceItem: {
+            /** Format: int64 */
+            transactionId: number;
+            /** Format: int64 */
+            purchaseId: number;
+            /** Format: int64 */
+            categoryId: number;
+            description?: string;
+            /**
+             * Format: date
+             * @description A data da parcela (a da compra, mais um mês por parcela)
+             */
+            date: string;
+            amount: number;
+            /** Format: int32 */
+            installmentNumber: number;
+            /** Format: int32 */
+            installmentCount: number;
+        };
         CreateBillRequest: {
             name: string;
             /**
@@ -2367,7 +2654,9 @@ export interface components {
             /** @description Impostos pagos e declarações entregues */
             taxPayments: components["schemas"]["TaxPaymentExport"][];
             /** @description Reservas das empresas, com aportes e resgates */
-            companyReserves: components["schemas"]["ExportRow"][];
+            companyReserves: components["schemas"]["ReserveExportRow"][];
+            /** @description Cartões, compras parceladas e pagamentos de fatura */
+            cards: components["schemas"]["CardExport"];
         };
         BillExport: {
             /** Format: int64 */
@@ -2380,6 +2669,22 @@ export interface components {
             endMonth?: string;
             terms: components["schemas"]["Terms"][];
             payments: components["schemas"]["Payment"][];
+        };
+        CardExport: {
+            cards?: components["schemas"]["CardResponse"][];
+            purchases?: components["schemas"]["CardPurchaseRow"][];
+            invoicePayments?: components["schemas"]["CardInvoicePaymentResponse"][];
+        };
+        CardPurchaseRow: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            cardId?: number;
+            totalAmount?: number;
+            /** Format: int32 */
+            installmentCount?: number;
+            /** Format: date */
+            purchaseDate?: string;
         };
         CompanyExport: {
             /** Format: int64 */
@@ -2404,7 +2709,12 @@ export interface components {
             companyId: number;
             category: components["schemas"]["ExpenseCategoryResponse"];
         };
-        ExportRow: {
+        InvoiceExport: {
+            /** Format: int64 */
+            companyId: number;
+            invoice: components["schemas"]["InvoiceResponse"];
+        };
+        ReserveExportRow: {
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -2414,11 +2724,6 @@ export interface components {
             /** Format: date */
             deadline?: string;
             movements?: components["schemas"]["ReserveMovementResponse"][];
-        };
-        InvoiceExport: {
-            /** Format: int64 */
-            companyId: number;
-            invoice: components["schemas"]["InvoiceResponse"];
         };
         ReserveMovementResponse: {
             /** Format: int64 */
@@ -2558,6 +2863,67 @@ export interface components {
             usedPercentage?: number;
             /** @enum {string} */
             status: "OK" | "WARNING" | "EXCEEDED" | "IN_PROGRESS" | "REACHED";
+        };
+        BalanceCredit: {
+            /** @description O que falta pagar das faturas até a atual de cada cartão */
+            total: number;
+            /** Format: int32 */
+            openInvoices: number;
+        };
+        BalanceCurrent: {
+            total: number;
+            openingBalance: number;
+            /** Format: date */
+            openingBalanceDate: string;
+            /** @description Receitas desde o saldo inicial */
+            income: number;
+            /** @description Despesas na conta e no débito desde o saldo inicial */
+            expenses: number;
+            /** @description Aportes (poupança) desde o saldo inicial */
+            savings: number;
+            /** @description Faturas de cartão pagas desde o saldo inicial */
+            invoicePayments: number;
+        };
+        BalanceFixed: {
+            /** @description Contas a pagar não pagas, de cycleStart até a véspera de nextPayday */
+            total: number;
+            /** Format: date */
+            cycleStart: string;
+            /**
+             * Format: date
+             * @description O próximo dia do salário; sem ele, o dia 1º do mês que vem
+             */
+            nextPayday: string;
+            /**
+             * Format: int32
+             * @description Ausente quando o dia do salário não foi informado
+             */
+            salaryDay?: number;
+            items: components["schemas"]["BalanceFixedItem"][];
+        };
+        BalanceFixedItem: {
+            /** Format: int64 */
+            billId: number;
+            name: string;
+            /** Format: date */
+            dueDate: string;
+            amount: number;
+            overdue: boolean;
+        };
+        BalanceResponse: {
+            /**
+             * Format: date
+             * @description Hoje
+             */
+            asOf: string;
+            /** @description Há saldo inicial: dá para calcular o saldo atual */
+            configured: boolean;
+            /** @description Ausente sem saldo inicial */
+            current?: components["schemas"]["BalanceCurrent"];
+            credit: components["schemas"]["BalanceCredit"];
+            fixed: components["schemas"]["BalanceFixed"];
+            /** @description saldo atual − crédito − fixas; ausente sem saldo inicial */
+            available?: number;
         };
         UpcomingItem: {
             /** @enum {string} */
@@ -2941,7 +3307,7 @@ export interface components {
              */
             id: string;
             /** @enum {string} */
-            source: "TAX" | "DECLARATION" | "COMPANY_EXPENSE" | "BILL";
+            source: "TAX" | "DECLARATION" | "COMPANY_EXPENSE" | "BILL" | "CARD_INVOICE";
             /** @enum {string} */
             scope: "PF" | "PJ";
             /** @description Ausente no PF */
@@ -2975,11 +3341,16 @@ export interface components {
         };
         CalendarLink: {
             /** @enum {string} */
-            kind: "COMPANY_TAXES" | "COMPANY_EXPENSES" | "BILLS";
+            kind: "COMPANY_TAXES" | "COMPANY_EXPENSES" | "BILLS" | "CARD_INVOICE";
             /** Format: int64 */
             companyId?: number;
             /** @example 2026-11 */
             month: string;
+            /**
+             * Format: int64
+             * @description Só na fatura de cartão
+             */
+            cardId?: number;
         };
         CalendarReminders: {
             overdue: components["schemas"]["CalendarEvent"][];
@@ -3497,6 +3868,52 @@ export interface operations {
             header?: never;
             path: {
                 companyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
+    deleteCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
             };
             cookie?: never;
         };
@@ -4590,6 +5007,121 @@ export interface operations {
             };
         };
     };
+    listCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardResponse"][];
+                };
+            };
+        };
+    };
+    createCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
+    unarchiveCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
+    payCardInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardInvoicePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardInvoiceResponse"];
+                };
+            };
+        };
+    };
+    archiveCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
     listBills: {
         parameters: {
             query?: never;
@@ -5237,6 +5769,26 @@ export interface operations {
             };
         };
     };
+    getBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BalanceResponse"];
+                };
+            };
+        };
+    };
     companyUpcoming: {
         parameters: {
             query?: never;
@@ -5583,6 +6135,51 @@ export interface operations {
             };
         };
     };
+    listCardInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardInvoiceSummary"][];
+                };
+            };
+        };
+    };
+    getCardInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardInvoiceResponse"];
+                };
+            };
+        };
+    };
     calendar: {
         parameters: {
             query: {
@@ -5757,6 +6354,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CompanyReserveResponse"];
+                };
+            };
+        };
+    };
+    deleteCardInvoicePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+                month: string;
+                paymentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardInvoiceResponse"];
                 };
             };
         };

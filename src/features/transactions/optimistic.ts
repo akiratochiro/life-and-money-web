@@ -32,11 +32,18 @@ export function removeTransaction(list: Transaction[], id: number): Transaction[
 /** A transação como o servidor a devolveria, para aparecer na tela antes da resposta. */
 export function provisionalTransaction(input: TransactionInput, id = provisionalId(), now = new Date()): Transaction {
   const timestamp = now.toISOString();
+  const method = input.paymentMethod ?? "ACCOUNT";
+  const count = method === "CREDIT" ? (input.installments ?? 1) : undefined;
   return {
     id,
     categoryId: input.categoryId,
     goalId: input.goalId,
-    amount: input.amount,
+    // No crédito, a API divide o total: a primeira parcela leva o resto dos centavos.
+    amount: count ? firstInstallment(input.amount, count) : input.amount,
+    paymentMethod: method,
+    cardId: method === "CREDIT" ? input.cardId : undefined,
+    installmentNumber: count ? 1 : undefined,
+    installmentCount: count,
     transactionDate: input.transactionDate,
     description: input.description?.trim() || undefined,
     createdAt: timestamp,
@@ -61,4 +68,10 @@ export function applyToGoal(goals: Goal[], goalId: number | undefined, delta: nu
       status: reached ? "REACHED" : goal.status === "REACHED" ? "IN_PROGRESS" : goal.status,
     };
   });
+}
+
+/** A primeira parcela de uma compra: a divisão em centavos, com o resto nela (como a API faz). */
+export function firstInstallment(total: number, count: number): number {
+  const cents = Math.round(total * 100);
+  return (Math.floor(cents / count) + (cents % count)) / 100;
 }

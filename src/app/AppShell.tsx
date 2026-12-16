@@ -77,7 +77,7 @@ export function AppShell() {
   const companies = useCompanies().data ?? [];
   const reminders = useReminders().data?.count ?? 0;
   const fullScreen = FULL_SCREEN_ON_MOBILE.includes(pathname);
-  const onSecondary = secondary.some((item) => pathname.startsWith(item.to)) || pathname.startsWith("/companies/");
+  const onSecondary = secondary.some((item) => pathname.startsWith(item.to)) || pathname.startsWith("/companies/") || pathname.startsWith("/cards");
 
   return (
     <div className="min-h-dvh bg-canvas md:flex">
