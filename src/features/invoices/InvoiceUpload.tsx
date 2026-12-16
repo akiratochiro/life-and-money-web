@@ -7,12 +7,13 @@ import { formatCents, toCents } from "../../shared/lib/money";
 
 type Item = { file: File; preview: InvoicePreview; saved?: string; error?: Error };
 
-const ACCEPT = ".xml,application/xml,text/xml";
+const ACCEPT = ".xml,.pdf,application/xml,text/xml,application/pdf";
 
 /**
  * Envio em duas etapas (decisão 25): escolher os arquivos gera uma pré-visualização, que não grava
- * nada, e cada nota é salva depois de conferida. Só o XML entra, por enquanto: um PDF aparece
- * recusado, com a orientação de baixar o XML. No celular não existe arrastar e soltar, então o botão
+ * nada, e cada nota é salva depois de conferida. Entram o XML e o PDF da NFS-e nacional (decisão 45),
+ * os dois com valores travados; um PDF que a API não reconhece aparece recusado, com a orientação de
+ * enviar o XML. No celular não existe arrastar e soltar, então o botão
  * é o caminho principal.
  */
 export function InvoiceUpload({ companyId }: { companyId: number }) {
@@ -77,7 +78,7 @@ export function InvoiceUpload({ companyId }: { companyId: number }) {
         }`}
       >
         <p className="text-sm text-text-soft">
-          Envie o XML das notas, baixado no portal da NFS-e. Até 10 arquivos de 2 MB por vez.
+          Envie o XML ou o PDF das notas, baixados no portal da NFS-e. Até 10 arquivos de 2 MB por vez.
           <span className="hidden md:inline"> Pode arrastar os arquivos para cá.</span>
         </p>
         <button
@@ -94,7 +95,7 @@ export function InvoiceUpload({ companyId }: { companyId: number }) {
           multiple
           accept={ACCEPT}
           className="hidden"
-          aria-label="Arquivos XML das notas"
+          aria-label="Arquivos das notas (XML ou PDF)"
           onChange={(event) => {
             choose([...(event.target.files ?? [])]);
             event.target.value = "";
@@ -184,7 +185,7 @@ function PreviewCard({ item, saving, onSave, onDiscard }: {
                   </>
                 )}
               </dl>
-              <p className="text-xs text-text-muted">Os valores vêm do XML assinado e não podem ser alterados.</p>
+              <p className="text-xs text-text-muted">Os valores vêm {preview.fileType === "PDF" ? "do PDF da nota" : "do XML assinado"} e não podem ser alterados.</p>
             </>
           )}
 

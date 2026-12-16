@@ -990,3 +990,19 @@ o que aparece no Início, então é lá que ele é informado e corrigido.
 
 **Consequências.** Cada informação fica onde é usada. O saldo informado continua sendo a base do dia escolhido: para
 corrigir hoje, basta informar o saldo do app do banco com a data de hoje antes dos lançamentos do dia.
+
+## 45. Notas fiscais também pelo PDF
+
+**Contexto.** O usuário pediu para enviar o PDF da nota em vez do XML. Com uma nota real e o XML dela, a API passou a
+ler o DANFSe v2.0 (decisão 20 da API, atualização de 16/12/2026).
+
+**Decisão.**
+- O seletor aceita `.xml` e `.pdf`; o texto e o rótulo dizem "XML ou PDF".
+- O card de um PDF pronto é igual ao do XML, com os valores travados. Muda só a frase da origem: "Os valores vêm do PDF
+  da nota".
+- O PDF que a API não reconhece aparece recusado com a mensagem dela, que orienta a enviar o XML. Isso vale para nota
+  escaneada, leiaute municipal ou PIS/COFINS/CSLL retidos.
+- Nenhum formulário de campos volta: não há preenchimento à mão.
+
+**Consequências.** Nada muda no fluxo de duas etapas nem no tipo gerado; muda só o que é aceito e um texto.
+

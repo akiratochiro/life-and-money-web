@@ -519,7 +519,7 @@ export interface paths {
         /** As notas do ano, pela competência, da mais recente para a mais antiga */
         get: operations["listInvoices"];
         put?: never;
-        /** Salva uma nota a partir do XML, com os valores do arquivo */
+        /** Salva uma nota a partir do XML ou do PDF, com os valores do arquivo */
         post: operations["createInvoice"];
         delete?: never;
         options?: never;
@@ -569,7 +569,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lê até 10 arquivos XML e diz o que encontrou em cada um; não grava nada */
+        /** Lê até 10 arquivos (XML ou PDF da NFS-e nacional) e diz o que encontrou em cada um; não grava nada */
         post: operations["previewInvoices"];
         delete?: never;
         options?: never;
@@ -1300,7 +1300,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Baixa o XML original da nota */
+        /** Baixa o XML ou PDF original da nota */
         get: operations["downloadInvoiceFile"];
         put?: never;
         post?: never;
@@ -2358,7 +2358,7 @@ export interface components {
             message?: string;
             /** @description Avisos que não impedem salvar */
             warnings: string[];
-            /** @description O que foi lido do XML */
+            /** @description O que foi lido do arquivo */
             fields?: components["schemas"]["InvoiceData"];
         };
         ExpenseCategoryRequest: {

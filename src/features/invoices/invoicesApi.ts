@@ -54,7 +54,7 @@ export function usePreviewInvoices(companyId: number) {
   });
 }
 
-/** Só o XML: a API relê o arquivo e usa os valores dele. */
+/** XML ou PDF: a API relê o arquivo e usa os valores dele. */
 export function useSaveInvoice(companyId: number) {
   const invalidate = useInvalidate();
   return useMutation({
@@ -99,7 +99,7 @@ export function useDeleteInvoice(companyId: number) {
   });
 }
 
-/** Baixa o XML original, com o nome que a API mandou. */
+/** Baixa o XML ou PDF original, com o nome que a API mandou. */
 export async function downloadInvoiceFile(companyId: number, invoiceId: number): Promise<void> {
   const result = await api.GET("/companies/{companyId}/invoices/{invoiceId}/file", {
     params: { path: { companyId, invoiceId } },

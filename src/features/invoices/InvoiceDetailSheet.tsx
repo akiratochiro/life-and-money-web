@@ -10,7 +10,7 @@ import { formatCents, toCents } from "../../shared/lib/money";
 
 type Props = { companyId: number; invoice: Invoice; readOnly: boolean; onClose: () => void };
 
-/** O detalhe de uma nota: os valores (do XML, travados), baixar o original, mudar o status e excluir. */
+/** O detalhe de uma nota: os valores (do XML ou do PDF, travados), baixar o original, mudar o status e excluir. */
 export function InvoiceDetailSheet({ companyId, invoice, readOnly, onClose }: Props) {
   const status = useSetInvoiceStatus(companyId);
   const remove = useDeleteInvoice(companyId);

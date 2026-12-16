@@ -61,33 +61,38 @@ beforeEach(() => {
 });
 
 describe("envio de notas", () => {
-  it("mostra a pré-visualização de cada arquivo: XML pronto e travado, PDF recusado com a orientação", async () => {
+  it("mostra a pré-visualização de cada arquivo: XML e PDF prontos e travados, PDF não reconhecido recusado", async () => {
     serve();
     mocks.POST.mockReturnValue(ok([
       { filename: "nota.xml", fileType: "XML", status: "READY", warnings: [], fields: invoice({}) },
-      { filename: "nota.pdf", fileType: "PDF", status: "REJECTED", warnings: [],
-        message: "Por enquanto, as notas entram só pelo XML. Baixe o XML da nota no portal da NFS-e." },
+      { filename: "nota.pdf", fileType: "PDF", status: "READY", warnings: [], fields: invoice({}) },
+      { filename: "scan.pdf", fileType: "PDF", status: "REJECTED", warnings: [],
+        message: "Não reconhecemos este PDF como o DANFSe da NFS-e nacional. Envie o XML da nota." },
     ]));
     open();
 
-    // O accept do seletor é só uma dica: um PDF arrastado chega do mesmo jeito, e a API o recusa.
-    await userEvent.setup({ applyAccept: false })
-      .upload(await screen.findByLabelText("Arquivos XML das notas"), [xmlFile(), pdfFile()]);
+    await userEvent.upload(await screen.findByLabelText("Arquivos das notas (XML ou PDF)"),
+      [xmlFile(), pdfFile(), new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" })]);
 
     const xml = await screen.findByRole("article", { name: "nota.xml" });
     expect(within(xml).getByText("Pronta")).toBeInTheDocument();
     expect(within(xml).getByText("Os valores vêm do XML assinado e não podem ser alterados.")).toBeInTheDocument();
 
     const pdf = screen.getByRole("article", { name: "nota.pdf" });
-    expect(within(pdf).getByText(/as notas entram só pelo XML/)).toBeInTheDocument();
-    expect(within(pdf).queryByRole("button", { name: "Salvar nota" })).not.toBeInTheDocument();
+    expect(within(pdf).getByText("Pronta")).toBeInTheDocument();
+    expect(within(pdf).getByText("Os valores vêm do PDF da nota e não podem ser alterados.")).toBeInTheDocument();
+
+    const scan = screen.getByRole("article", { name: "scan.pdf" });
+    expect(within(scan).getByText(/Envie o XML da nota/)).toBeInTheDocument();
+    expect(within(scan).queryByRole("button", { name: "Salvar nota" })).not.toBeInTheDocument();
   });
 
-  it("o seletor de arquivos aceita só XML", async () => {
+  it("o seletor de arquivos aceita XML e PDF", async () => {
     serve();
     open();
 
-    expect(await screen.findByLabelText("Arquivos XML das notas")).toHaveAttribute("accept", ".xml,application/xml,text/xml");
+    expect(await screen.findByLabelText("Arquivos das notas (XML ou PDF)"))
+      .toHaveAttribute("accept", ".xml,.pdf,application/xml,text/xml,application/pdf");
   });
 
   it("salvar manda só o arquivo, e o card mostra o número da nota salva", async () => {
@@ -98,7 +103,7 @@ describe("envio de notas", () => {
         : ok(invoice({ number: "99" }), 201),
     );
     open();
-    await userEvent.upload(await screen.findByLabelText("Arquivos XML das notas"), [xmlFile()]);
+    await userEvent.upload(await screen.findByLabelText("Arquivos das notas (XML ou PDF)"), [xmlFile()]);
 
     const xml = await screen.findByRole("article", { name: "nota.xml" });
     await userEvent.click(within(xml).getByRole("button", { name: "Salvar nota" }));
