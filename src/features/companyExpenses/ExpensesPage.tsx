@@ -19,8 +19,12 @@ const STATUS = {
   OVERDUE: { tone: "danger", label: "Atrasada" },
 } as const;
 
-/** A aba Despesas: o mês com as avulsas e as fixas, os totais, e o que lançar ou pagar. */
-export function ExpensesPage() {
+/**
+ * As abas Despesas e Despesas fixas (decisão 40): o mesmo mês da API, separado pelo tipo. Em Despesas
+ * ficam as avulsas (com os impostos pagos); em Despesas fixas, as recorrentes, como o contador, com o
+ * que já foi pago e o que falta no mês.
+ */
+export function ExpensesPage({ fixed = false }: { fixed?: boolean }) {
   const company = useCompanyContext();
   const [month, setMonth] = useState(currentMonth());
   const expenses = useExpenseMonth(company.id, month);
@@ -31,7 +35,9 @@ export function ExpensesPage() {
   const [open, setOpen] = useState<ExpenseItem>();
 
   const allCategories = categories.data ?? [];
-  const items = expenses.data?.items ?? [];
+  const items = (expenses.data?.items ?? []).filter((item) => (item.kind === "RECURRING") === fixed);
+  const paid = items.filter((item) => item.status === "PAID").reduce((sum, item) => sum + toCents(item.amount), 0);
+  const pending = items.filter((item) => item.status !== "PAID").reduce((sum, item) => sum + toCents(item.amount), 0);
   const keyOf = (item: ExpenseItem) => `${item.kind}-${item.expenseId ?? ""}-${item.recurringExpenseId ?? ""}`;
 
   return (
@@ -42,12 +48,19 @@ export function ExpensesPage() {
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col rounded-card bg-surface p-4 shadow-card">
             <span className="text-sm text-text-muted">Pago</span>
-            <span className="font-display text-xl font-bold tabular-nums">{formatCents(toCents(expenses.data.paidTotal))}</span>
+            <span className="font-display text-xl font-bold tabular-nums">{formatCents(paid)}</span>
           </div>
-          <div className="flex flex-col rounded-card bg-surface p-4 shadow-card">
-            <span className="text-sm text-text-muted">A pagar</span>
-            <span className="font-display text-xl font-bold tabular-nums">{formatCents(toCents(expenses.data.pendingTotal))}</span>
-          </div>
+          {fixed ? (
+            <div className="flex flex-col rounded-card bg-surface p-4 shadow-card">
+              <span className="text-sm text-text-muted">A pagar</span>
+              <span className="font-display text-xl font-bold tabular-nums">{formatCents(pending)}</span>
+            </div>
+          ) : (
+            <div className="flex flex-col rounded-card bg-surface p-4 shadow-card">
+              <span className="text-sm text-text-muted">Lançamentos</span>
+              <span className="font-display text-xl font-bold tabular-nums">{items.length}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -55,7 +68,7 @@ export function ExpensesPage() {
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => setCreating(true)}
             className="h-12 rounded-full bg-accent px-6 font-bold text-on-accent shadow-clay-accent transition active:scale-95">
-            Nova despesa
+            {fixed ? "Nova despesa fixa" : "Nova despesa"}
           </button>
           <button type="button" onClick={() => setManagingCategories(true)} className="flex min-h-11 items-center text-sm font-bold text-link">
             Categorias da empresa
@@ -66,7 +79,11 @@ export function ExpensesPage() {
       {expenses.isPending ? (
         <div className="h-24 motion-safe:animate-pulse rounded-card bg-sunken" />
       ) : items.length === 0 ? (
-        <EmptyState>Nenhuma despesa neste mês.</EmptyState>
+        <EmptyState>
+          {fixed
+            ? "Nenhuma despesa fixa neste mês. Cadastre o que se repete com o mesmo valor, como o contador ou o coworking."
+            : "Nenhuma despesa avulsa neste mês."}
+        </EmptyState>
       ) : (
         <ul className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card">
           {items.map((item) => {
@@ -80,7 +97,6 @@ export function ExpensesPage() {
                     <span className="truncate font-semibold">{item.name}</span>
                     <span className="text-xs text-text-muted">
                       {item.status === "PAID" ? `Pago em ${formatDate(item.date)}` : `Vence em ${formatDate(item.date)}`}
-                      {item.kind === "RECURRING" && " · fixa"}
                       {item.hasReceipt && " · com comprovante"}
                     </span>
                   </span>
@@ -96,7 +112,7 @@ export function ExpensesPage() {
       )}
 
       {managingCategories && <ExpenseCategoriesSheet companyId={company.id} onClose={() => setManagingCategories(false)} />}
-      {creating && <NewExpenseSheet companyId={company.id} categories={allCategories} onClose={() => setCreating(false)} />}
+      {creating && <NewExpenseSheet companyId={company.id} categories={allCategories} fixed={fixed} onClose={() => setCreating(false)} />}
       {open && (
         <ExpenseDetailSheet key={keyOf(open)} companyId={company.id} month={month}
           item={items.find((item) => keyOf(item) === keyOf(open)) ?? open}

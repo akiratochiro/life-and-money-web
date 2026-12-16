@@ -58,7 +58,7 @@ function governmentSentence(cash: CompanyCash): ReactNode {
 
 /**
  * O caixa da empresa hoje (decisão 30): o disponível em destaque, o saldo e a provisão abrindo em
- * detalhe, e quanto da receita do mês já é do governo. Não segue o mês dos cards: é sempre hoje.
+ * detalhe, o que está nas reservas (decisão 40), e quanto da receita do mês já é do governo. Não segue o mês dos cards: é sempre hoje.
  */
 export function CashCard({ companyId }: { companyId: number }) {
   const cash = useCompanyCash(companyId);
@@ -105,6 +105,12 @@ export function CashCard({ companyId }: { companyId: number }) {
           <Row label="− Retiradas (líquido)" value={money(balance.withdrawals)} />
           <p className="pt-1 text-xs text-text-muted">Para corrigir o saldo inicial, use Editar no topo da empresa.</p>
         </Expandable>
+        {data.reserved > 0 && (
+          <div className="flex min-h-11 items-center justify-between gap-3 font-semibold">
+            <Link to="reserves" className="font-semibold text-link">Minhas reservas</Link>
+            <span className="shrink-0 whitespace-nowrap tabular-nums">{`−\u00a0${money(data.reserved)}`}</span>
+          </div>
+        )}
         <Expandable label="Reserva de impostos" value={`−\u00a0${money(provision.total)}`}>
           {provision.total === 0 && <p className="text-sm text-text-soft">Nenhum imposto a reservar agora.</p>}
           {provision.currentMonth > 0 && <Row label="Do mês corrente (até agora)" value={money(provision.currentMonth)} />}

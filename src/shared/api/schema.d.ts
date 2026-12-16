@@ -54,6 +54,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/reserves/{reserveId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Muda nome, alvo ou prazo da reserva */
+        put: operations["updateCompanyReserve"];
+        post?: never;
+        /** Exclui a reserva e os movimentos; o guardado volta ao disponível */
+        delete: operations["deleteCompanyReserve"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/recurring-expenses/{recurringId}": {
         parameters: {
             query?: never;
@@ -344,6 +362,42 @@ export interface paths {
         post: operations["payTax"];
         /** Desfaz o pagamento ou a entrega; a despesa de impostos some junto */
         delete: operations["unpayTax"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/reserves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As reservas da empresa, com o guardado de cada uma */
+        get: operations["listCompanyReserves"];
+        put?: never;
+        /** Cria uma reserva */
+        post: operations["createCompanyReserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/reserves/{reserveId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aportes e resgates da reserva, do mais recente ao mais antigo */
+        get: operations["listReserveMovements"];
+        put?: never;
+        /** Guarda na reserva ou resgata dela */
+        post: operations["moveCompanyReserve"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1344,6 +1398,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/reserves/{reserveId}/movements/{movementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Desfaz um aporte ou resgate */
+        delete: operations["deleteReserveMovement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1462,6 +1533,31 @@ export interface components {
              * @description A transação de receita nas finanças pessoais, quando lançada
              */
             personalTransactionId?: number;
+        };
+        CompanyReserveRequest: {
+            name: string;
+            targetAmount: number;
+            /**
+             * Format: date
+             * @description Até quando juntar; sem prazo, a reserva não calcula quanto guardar por mês
+             */
+            deadline?: string;
+        };
+        CompanyReserveResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            targetAmount: number;
+            /** Format: date */
+            deadline?: string;
+            /** @description Aportes − resgates até hoje */
+            saved: number;
+            /** @description Quanto falta para o alvo; zero quando já atingido */
+            remaining: number;
+            /** @description Quanto guardar por mês até o prazo; ausente sem prazo, com prazo vencido ou já atingido */
+            monthlyNeeded?: number;
+            /** @enum {string} */
+            status: "IN_PROGRESS" | "REACHED" | "OVERDUE";
         };
         RecurringExpenseRequest: {
             name: string;
@@ -1846,6 +1942,13 @@ export interface components {
             /** @description Declaração anual: marca-se como entregue, sem valor */
             declaration: boolean;
         };
+        ReserveMovementRequest: {
+            /** @enum {string} */
+            kind: "DEPOSIT" | "WITHDRAWAL";
+            amount: number;
+            /** Format: date */
+            date: string;
+        };
         PayRecurringExpenseRequest: {
             /** @description O valor pago; sem ele, o previsto */
             amount?: number;
@@ -2229,6 +2332,8 @@ export interface components {
             taxObligations: components["schemas"]["ObligationResponse"][];
             /** @description Impostos pagos e declarações entregues */
             taxPayments: components["schemas"]["TaxPaymentExport"][];
+            /** @description Reservas das empresas, com aportes e resgates */
+            companyReserves: components["schemas"]["ExportRow"][];
         };
         BillExport: {
             /** Format: int64 */
@@ -2265,10 +2370,32 @@ export interface components {
             companyId: number;
             category: components["schemas"]["ExpenseCategoryResponse"];
         };
+        ExportRow: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            companyId?: number;
+            name?: string;
+            targetAmount?: number;
+            /** Format: date */
+            deadline?: string;
+            movements?: components["schemas"]["ReserveMovementResponse"][];
+        };
         InvoiceExport: {
             /** Format: int64 */
             companyId: number;
             invoice: components["schemas"]["InvoiceResponse"];
+        };
+        ReserveMovementResponse: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            reserveId: number;
+            /** @enum {string} */
+            kind: "DEPOSIT" | "WITHDRAWAL";
+            amount: number;
+            /** Format: date */
+            date: string;
         };
         TaxPaymentExport: {
             /** Format: int64 */
@@ -2716,7 +2843,9 @@ export interface components {
             openingBalanceDate: string;
             balance: components["schemas"]["Balance"];
             provision: components["schemas"]["Provision"];
-            /** @description Saldo − provisão; pode ser negativo */
+            /** @description Guardado nas reservas da empresa: continua no caixa, fora do disponível */
+            reserved: number;
+            /** @description Saldo − provisão − reservado; pode ser negativo */
             available: number;
             /** @description Ausente quando a empresa não tem DAS (Lucro Presumido ou Real) */
             governmentShare?: components["schemas"]["GovernmentShare"];
@@ -2976,6 +3105,54 @@ export interface operations {
             path: {
                 companyId: number;
                 withdrawalId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCompanyReserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+                reserveId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyReserveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyReserveResponse"];
+                };
+            };
+        };
+    };
+    deleteCompanyReserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+                reserveId: number;
             };
             cookie?: never;
         };
@@ -3742,6 +3919,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listCompanyReserves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyReserveResponse"][];
+                };
+            };
+        };
+    };
+    createCompanyReserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyReserveRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyReserveResponse"];
+                };
+            };
+        };
+    };
+    listReserveMovements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+                reserveId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReserveMovementResponse"][];
+                };
+            };
+        };
+    };
+    moveCompanyReserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+                reserveId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReserveMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyReserveResponse"];
+                };
             };
         };
     };
@@ -5400,6 +5675,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CompanyRegimeResponse"][];
+                };
+            };
+        };
+    };
+    deleteReserveMovement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: number;
+                reserveId: number;
+                movementId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyReserveResponse"];
                 };
             };
         };

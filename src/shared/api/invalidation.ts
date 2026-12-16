@@ -13,7 +13,8 @@ export type Change =
   | "companyExpense"
   | "tax"
   | "withdrawal"
-  | "expectedRevenue";
+  | "expectedRevenue"
+  | "companyReserve";
 
 /**
  * Quais famílias de queries cada mudança deixa desatualizadas. É o contrato que o compilador não
@@ -43,6 +44,7 @@ export type Change =
  *   e retirada (muda o DARF). Meta, orçamento e faturamento esperado não mexem em vencimento.
  * - faturamento esperado (Fase 8): só as empresas (o monitor do Fator R). Nunca o Início pessoal: o alerta
  *   do Fator R mora só na visão da empresa.
+ * - reserva da empresa (decisão 40): só as empresas (a lista e o disponível do caixa). Não tem vencimento.
  */
 export const AFFECTS: Record<Change, readonly string[]> = {
   transaction: ["transactions", "dashboard", "goals", "bills", "calendar"],
@@ -57,6 +59,7 @@ export const AFFECTS: Record<Change, readonly string[]> = {
   tax: ["companies", "calendar"],
   withdrawal: ["companies", "transactions", "dashboard", "categories", "calendar"],
   expectedRevenue: ["companies"],
+  companyReserve: ["companies"],
 };
 
 export function invalidate(queryClient: QueryClient, change: Change): Promise<void> {

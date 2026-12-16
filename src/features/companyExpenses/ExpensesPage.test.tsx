@@ -47,9 +47,9 @@ function serve() {
   });
 }
 
-function open() {
+function open(fixed = false) {
   const router = createMemoryRouter(
-    [{ path: "/c", element: <Outlet context={{ id: 7, archived: false }} />, children: [{ index: true, element: <ExpensesPage /> }] }],
+    [{ path: "/c", element: <Outlet context={{ id: 7, archived: false }} />, children: [{ index: true, element: <ExpensesPage fixed={fixed} /> }] }],
     { initialEntries: ["/c"] },
   );
   render(
@@ -67,14 +67,33 @@ beforeEach(() => {
 });
 
 describe("aba Despesas", () => {
-  it("mostra o mês com os totais e o status de cada despesa por texto", async () => {
+  it("Despesas mostra só as avulsas do mês, com o total pago", async () => {
     open();
 
     const list = await screen.findByRole("list");
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getByText("R$ 559,90")).toBeInTheDocument();
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(list).getByText("Licença IDE")).toBeInTheDocument();
+    expect(screen.getAllByText("R$ 89,90")).toHaveLength(2);
+  });
+
+  it("Despesas fixas mostra só as recorrentes, com pago, a pagar e o status por texto", async () => {
+    open(true);
+
+    const list = await screen.findByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getAllByText("R$ 470,00")).toHaveLength(2);
+    expect(screen.getAllByText("R$ 2.000,00")).toHaveLength(2);
     expect(within(list).getByText("Atrasada")).toBeInTheDocument();
-    expect(within(list).getAllByText("Paga")).toHaveLength(2);
+    expect(within(list).getByText("Paga")).toBeInTheDocument();
+  });
+
+  it("a nova despesa fixa abre direto o formulário de fixa", async () => {
+    open(true);
+    await userEvent.click(await screen.findByRole("button", { name: "Nova despesa fixa" }));
+
+    const sheet = screen.getByRole("dialog", { name: "Nova despesa fixa" });
+    expect(within(sheet).queryByRole("group", { name: "Tipo de despesa" })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Salvar despesa fixa" })).toBeInTheDocument();
   });
 
   it("a nova despesa não oferece a categoria Impostos, que é do sistema", async () => {
@@ -107,7 +126,7 @@ describe("aba Despesas", () => {
 
   it("pagar uma fixa atrasada manda o valor e a data informados", async () => {
     mocks.POST.mockReturnValue(ok({ id: 50 }, 201));
-    open();
+    open(true);
     await userEvent.click(await screen.findByRole("button", { name: /Aluguel/ }));
 
     const sheet = screen.getByRole("dialog", { name: "Aluguel" });
@@ -123,7 +142,7 @@ describe("aba Despesas", () => {
 
   it("desfazer o pagamento de uma fixa pede confirmação, e corrigir o pagamento só mexe em valor e data", async () => {
     mocks.DELETE.mockResolvedValue({ response: new Response(null, { status: 204 }) });
-    open();
+    open(true);
     await userEvent.click(await screen.findByRole("button", { name: /Contador/ }));
     const sheet = screen.getByRole("dialog", { name: "Contador" });
 
@@ -136,7 +155,7 @@ describe("aba Despesas", () => {
   });
 
   it("a correção do pagamento de uma fixa não mostra nome nem categoria", async () => {
-    open();
+    open(true);
     await userEvent.click(await screen.findByRole("button", { name: /Contador/ }));
     const sheet = screen.getByRole("dialog", { name: "Contador" });
 

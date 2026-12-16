@@ -904,3 +904,21 @@ esquecia o passo e achava que a retirada "não ia para o saldo pessoal". A API p
 - **Excluir** pergunta uma vez só e avisa que a receita sai junto; o "Só a retirada" deixou de existir.
 
 **Consequências.** Um toque a menos e nenhum lançamento esquecido. Quem quiser outra categoria muda no extrato.
+
+## 40. Despesas fixas e Minhas reservas na empresa, no molde de Contas e Metas
+
+**Contexto.** As despesas recorrentes da empresa (o contador, o coworking) ficavam misturadas com as avulsas na
+aba Despesas, e não havia onde separar dinheiro para uma compra grande.
+
+**Decisão.**
+- **Duas abas novas**, depois de Despesas: **Despesas fixas** e **Minhas reservas**. A rota nova é
+  `fixed-expenses`, com o mesmo `ExpensesPage` (prop `fixed`); a API do mês é a mesma, filtrada pelo `kind`.
+  Despesas mostra as avulsas (os impostos pagos entram aqui) e o total pago; Despesas fixas mostra as recorrentes,
+  pago e a pagar, e o "Nova despesa fixa" abre direto o formulário de fixa, sem o seletor.
+- **Minhas reservas** (decisão 36 da API) copia o cartão da meta: anel, guardado de alvo, "Guarde por mês" quando
+  há prazo. Guardar e Resgatar abrem uma folha com o histórico e o desfazer. O caixa ganha a linha "Minhas reservas",
+  que leva à aba, e o disponível já desconta o reservado.
+- **Mudança `companyReserve`** no `AFFECTS`: só as empresas.
+- Valores da empresa com `formatCents`, como no caixa, e não com o `Money` do modo privado das finanças pessoais.
+
+**Consequências.** Nove abas na empresa: a barra rola no celular, e a ativa continua sendo trazida para a vista.

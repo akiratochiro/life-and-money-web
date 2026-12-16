@@ -21,6 +21,7 @@ const CASH = {
   asOf: "2026-11-11", openingBalance: 5000, openingBalanceDate: "2026-10-01",
   balance: { total: 10058.5, revenue: 8450, expenses: 721.5, withdrawals: 2670 },
   provision: { total: 1730, currentMonth: 1080, dueSoon: 330, overdue: 320, withoutExpected: 1 },
+  reserved: 0,
   available: 8328.5,
   governmentShare: { month: "2026-11", revenue: 12000, amount: 1080, effectiveRate: 0.09, kind: "DAS" },
   notice: NOTICE,
@@ -119,5 +120,14 @@ describe("caixa da empresa", () => {
     }));
     open();
     expect(await screen.findByRole("alert")).toHaveTextContent("Não deu para calcular o caixa.");
+  });
+
+  it("com reservas, mostra o reservado fora do disponível e leva a Minhas reservas", async () => {
+    serve({ ...CASH, reserved: 3000, available: 5328.5 });
+    open();
+
+    expect(await screen.findByText(/^R\$\s5\.328,50$/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Minhas reservas" })).toHaveAttribute("href", "/companies/7/reserves");
+    expect(screen.getByText(/^−\sR\$\s3\.000,00$/)).toBeInTheDocument();
   });
 });

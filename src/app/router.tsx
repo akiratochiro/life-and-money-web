@@ -24,6 +24,7 @@ import { InvoicesPage } from "../features/invoices/InvoicesPage";
 import { ExpensesPage } from "../features/companyExpenses/ExpensesPage";
 import { TaxesPage } from "../features/taxes/TaxesPage";
 import { WithdrawalsPage } from "../features/withdrawals/WithdrawalsPage";
+import { ReservesPage } from "../features/companyReserves/ReservesPage";
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
@@ -56,6 +57,8 @@ export const router = createBrowserRouter([
               { index: true, element: <CompanyOverviewPage /> },
               { path: "invoices", element: <InvoicesPage /> },
               { path: "expenses", element: <ExpensesPage /> },
+              { path: "fixed-expenses", element: <ExpensesPage fixed /> },
+              { path: "reserves", element: <ReservesPage /> },
               { path: "taxes", element: <TaxesPage /> },
               { path: "withdrawals", element: <WithdrawalsPage /> },
               { path: "calendar", element: <CompanyCalendarPage /> },

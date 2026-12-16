@@ -97,6 +97,10 @@ describe("o que cada mudança recarrega", () => {
     }
   });
 
+  it("uma reserva da empresa: só as empresas (a lista e o caixa)", async () => {
+    expect(await staleAfter("companyReserve")).toEqual(["companies", "company", "companyRegimes", "invoices"]);
+  });
+
   it("o faturamento esperado: só as empresas, nunca o Início pessoal", async () => {
     expect(await staleAfter("expectedRevenue")).toEqual(["companies", "company", "companyRegimes", "invoices"]);
   });
