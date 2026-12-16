@@ -93,7 +93,7 @@ export function EditTransactionDialog({ transaction, category, onClose }: Props)
                 <button
                   type="button"
                   onClick={() => {
-                    deleteWithdrawal.mutate({ withdrawalId: origin.withdrawalId, deletePersonal: true });
+                    deleteWithdrawal.mutate(origin.withdrawalId);
                     close();
                   }}
                   className="h-11 rounded-full bg-danger-strong font-bold text-on-accent transition active:scale-95"

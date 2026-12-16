@@ -889,3 +889,18 @@ ligado espera de 5 a 8 minutos no aviso de servidor acordando (build mais subida
 a decisão 37 garante que esse tempo todo custe um pedido por vez. Cada destravamento gasta uns 4 minutos de
 build do plano gratuito. O KV não é atômico: duas abas no mesmo segundo podem disparar dois deploys, o que só
 reinicia o build. O `wrangler.jsonc` mantém `"crons": []` para o deploy apagar o cron que esteve no ar.
+
+## 39. A retirada do "sou eu" já nasce lançada nas finanças
+
+**Contexto.** Na decisão 29, lançar a retirada nas finanças pessoais era um botão depois de salvar. O usuário
+esquecia o passo e achava que a retirada "não ia para o saldo pessoal". A API passou a lançar sozinha
+(decisão 35 da API).
+
+**Decisão.**
+- **Depois de salvar** a retirada do "sou eu", a folha confirma "R$ X entrou nas suas finanças como receita",
+  junto dos avisos da API; não há mais o que tocar.
+- **O botão "Lançar nas minhas finanças"** só aparece na retirada sem lançamento: as antigas e a que perdeu o
+  lançamento no extrato. Ali a categoria ainda pode ser escolhida.
+- **Excluir** pergunta uma vez só e avisa que a receita sai junto; o "Só a retirada" deixou de existir.
+
+**Consequências.** Um toque a menos e nenhum lançamento esquecido. Quem quiser outra categoria muda no extrato.

@@ -98,9 +98,10 @@ describe("aba Retiradas", () => {
     });
   });
 
-  it("registra o pró-labore, mostra os avisos e oferece lançar com a categoria padrão nova", async () => {
-    const saved = { ...PRO_LABORE, id: 52, grossAmount: 1000, netAmount: 890, warnings: ["O pró-labore está abaixo do salário mínimo."] };
-    mocks.POST.mockReturnValueOnce(ok(saved, 201)).mockReturnValueOnce(ok({ ...saved, personalTransactionId: 901 }, 201));
+  it("registra o pró-labore do sou eu, mostra os avisos e confirma que já entrou nas finanças", async () => {
+    const saved = { ...PRO_LABORE, id: 52, grossAmount: 1000, netAmount: 890, personalTransactionId: 901,
+      warnings: ["O pró-labore está abaixo do salário mínimo."] };
+    mocks.POST.mockReturnValueOnce(ok(saved, 201));
     open();
     const sheet = await openNew();
 
@@ -112,14 +113,9 @@ describe("aba Retiradas", () => {
       inssAmount: undefined, irrfAmount: undefined,
     });
     expect(await within(sheet).findByRole("note")).toHaveTextContent("abaixo do salário mínimo");
-    expect(within(sheet).getByRole("option", { name: "Pró-labore (nova)" })).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole("button", { name: /Lançar R\$\s890,00 nas minhas finanças/ }));
-
-    expect(mocks.POST).toHaveBeenLastCalledWith("/companies/{companyId}/withdrawals/{withdrawalId}/personal-transaction", {
-      params: { path: { companyId: 7, withdrawalId: 52 } },
-      body: undefined,
-    });
-    expect(await within(sheet).findByText("Lançada nas suas finanças.")).toBeInTheDocument();
+    expect(within(sheet).getByText(/R\$\s890,00 entrou nas suas finanças como receita\./)).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: /Lançar/ })).not.toBeInTheDocument();
+    expect(mocks.POST).toHaveBeenCalledTimes(1);
   });
 
   it("lança numa categoria de receita escolhida; a padrão que já existe aparece sem o (nova)", async () => {
@@ -178,19 +174,19 @@ describe("aba Retiradas", () => {
     expect(mocks.POST.mock.calls[0][1].body).toMatchObject({ competenceMonth: "2025-12", grossAmount: 5000, inssAmount: 550, irrfAmount: 400.5 });
   });
 
-  it("excluir uma retirada lançada pergunta pelo lançamento", async () => {
+  it("excluir uma retirada lançada avisa que o lançamento sai junto", async () => {
     mocks.DELETE.mockReturnValue(Promise.resolve({ response: new Response(null, { status: 204 }) }));
     open();
     await userEvent.click(await screen.findByRole("button", { name: /^Lucros/ }));
     const sheet = screen.getByRole("dialog", { name: "Distribuição de lucros" });
-    expect(within(sheet).getByText("Lançada nas suas finanças.")).toBeInTheDocument();
+    expect(within(sheet).getByText(/entrou nas suas finanças como receita/)).toBeInTheDocument();
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Excluir retirada" }));
-    expect(within(sheet).getByText(/Excluir também o lançamento\?/)).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Excluir as duas" }));
+    expect(within(sheet).getByText(/nas suas finanças sai junto\./)).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Excluir" }));
 
     expect(mocks.DELETE).toHaveBeenCalledWith("/companies/{companyId}/withdrawals/{withdrawalId}", {
-      params: { path: { companyId: 7, withdrawalId: 51 }, query: { deletePersonal: true } },
+      params: { path: { companyId: 7, withdrawalId: 51 } },
     });
   });
 

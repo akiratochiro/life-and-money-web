@@ -39,9 +39,10 @@ type Props = {
 };
 
 /**
- * Registrar, corrigir ou excluir uma retirada (pró-labore ou distribuição de lucros) e lançá-la nas
- * finanças pessoais (decisão 29). Depois de salvar, a do "sou eu" ganha o botão de lançar, e os avisos
- * da API aparecem antes de a folha fechar.
+ * Registrar, corrigir ou excluir uma retirada (pró-labore ou distribuição de lucros). A do "sou eu" já
+ * nasce lançada nas finanças pessoais (decisão 35): depois de salvar, a folha confirma isso e mostra os
+ * avisos da API antes de fechar. O botão de lançar fica só para a retirada sem lançamento (as antigas e
+ * a que perdeu o lançamento no extrato).
  */
 export function WithdrawalSheet({ companyId, partners, withdrawal, allowProLabore, readOnly, onClose }: Props) {
   const [saved, setSaved] = useState<Withdrawal>();
@@ -99,7 +100,7 @@ function Summary({ withdrawal }: { withdrawal: Withdrawal }) {
   );
 }
 
-/** O "Lançar nas minhas finanças": a categoria padrão já escolhida, um toque lança (decisão da Fase 6). */
+/** Lançada: a confirmação. Sem lançamento: o "Lançar nas minhas finanças", com a categoria padrão já escolhida. */
 function LaunchOffer({ companyId, withdrawal, onLaunched }: {
   companyId: number; withdrawal: Withdrawal; onLaunched: (w: Withdrawal) => void;
 }) {
@@ -112,7 +113,9 @@ function LaunchOffer({ companyId, withdrawal, onLaunched }: {
   const [choice, setChoice] = useState("");
 
   if (withdrawal.personalTransactionId !== undefined) {
-    return <p className="rounded-2xl bg-income-soft p-3 text-sm font-semibold text-income-strong">Lançada nas suas finanças.</p>;
+    return <p className="rounded-2xl bg-income-soft p-3 text-sm font-semibold text-income-strong">
+      {money(withdrawal.netAmount)} entrou nas suas finanças como receita.
+    </p>;
   }
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-sunken p-3">
@@ -170,8 +173,7 @@ function WithdrawalForm({ companyId, partners, withdrawal, allowProLabore, onSav
     else create.mutate(body, { onSuccess: onSaved });
   }
 
-  const deleteWith = (deletePersonal: boolean) =>
-    remove.mutate({ withdrawalId: withdrawal!.id, deletePersonal }, { onSuccess: onDeleted });
+  const handleDelete = () => remove.mutate(withdrawal!.id, { onSuccess: onDeleted });
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-4">
@@ -236,27 +238,14 @@ function WithdrawalForm({ companyId, partners, withdrawal, allowProLabore, onSav
         <div className="flex flex-col gap-2 rounded-2xl bg-sunken p-3">
           <p className="text-sm text-text-soft">
             {withdrawal.personalTransactionId !== undefined
-              ? "Esta retirada está lançada nas suas finanças. Excluir também o lançamento?"
+              ? `Excluir esta retirada? A receita de ${money(withdrawal.netAmount)} nas suas finanças sai junto.`
               : "Excluir esta retirada?"}
           </p>
           <div className="flex flex-wrap gap-2">
-            {withdrawal.personalTransactionId !== undefined ? (
-              <>
-                <button type="button" disabled={remove.isPending} onClick={() => deleteWith(true)}
-                  className="flex min-h-11 items-center px-2 text-sm font-bold text-danger-strong disabled:opacity-60">
-                  Excluir as duas
-                </button>
-                <button type="button" disabled={remove.isPending} onClick={() => deleteWith(false)}
-                  className="flex min-h-11 items-center px-2 text-sm font-bold text-danger-strong disabled:opacity-60">
-                  Só a retirada
-                </button>
-              </>
-            ) : (
-              <button type="button" disabled={remove.isPending} onClick={() => deleteWith(false)}
-                className="flex min-h-11 items-center px-2 text-sm font-bold text-danger-strong disabled:opacity-60">
-                <PendingLabel pending={remove.isPending} pendingText="Excluindo…">Excluir</PendingLabel>
-              </button>
-            )}
+            <button type="button" disabled={remove.isPending} onClick={handleDelete}
+              className="flex min-h-11 items-center px-2 text-sm font-bold text-danger-strong disabled:opacity-60">
+              <PendingLabel pending={remove.isPending} pendingText="Excluindo…">Excluir</PendingLabel>
+            </button>
             <button type="button" onClick={() => setConfirmingDelete(false)} className="flex min-h-11 items-center px-2 text-sm font-bold text-text-muted">
               Cancelar
             </button>

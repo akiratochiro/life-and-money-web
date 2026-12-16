@@ -85,7 +85,7 @@ describe("transação lançada por uma retirada", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Apagar as duas" }));
 
     expect(mocks.DELETE).toHaveBeenCalledWith("/companies/{companyId}/withdrawals/{withdrawalId}", {
-      params: { path: { companyId: 7, withdrawalId: 50 }, query: { deletePersonal: true } },
+      params: { path: { companyId: 7, withdrawalId: 50 } },
     });
   });
 

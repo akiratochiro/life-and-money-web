@@ -39,14 +39,10 @@ export function useUpdateWithdrawal(companyId: number) {
   );
 }
 
-/** Com deletePersonal, o lançamento nas finanças pessoais vai junto; sem, ele fica, só perde a ligação. */
+/** O lançamento nas finanças pessoais, se houver, vai junto (decisão 35). */
 export function useDeleteWithdrawal(companyId: number) {
-  return useWithdrawalMutation(({ withdrawalId, deletePersonal }: { withdrawalId: number; deletePersonal: boolean }) =>
-    expectNoContent(
-      api.DELETE("/companies/{companyId}/withdrawals/{withdrawalId}", {
-        params: { path: { companyId, withdrawalId }, query: { deletePersonal } },
-      }),
-    ),
+  return useWithdrawalMutation((withdrawalId: number) =>
+    expectNoContent(api.DELETE("/companies/{companyId}/withdrawals/{withdrawalId}", { params: { path: { companyId, withdrawalId } } })),
   );
 }
 

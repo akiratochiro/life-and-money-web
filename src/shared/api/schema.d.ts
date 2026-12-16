@@ -47,7 +47,7 @@ export interface paths {
         /** Muda a data e o bruto; o sócio e o mês da folha não mudam */
         put: operations["updateWithdrawal"];
         post?: never;
-        /** Exclui a retirada; com deletePersonal, também o lançamento nas finanças pessoais (sem ele, o lançamento fica) */
+        /** Exclui a retirada e, se lançada, o lançamento nas finanças pessoais */
         delete: operations["deleteWithdrawal"];
         options?: never;
         head?: never;
@@ -2971,9 +2971,7 @@ export interface operations {
     };
     deleteWithdrawal: {
         parameters: {
-            query?: {
-                deletePersonal?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 companyId: number;
